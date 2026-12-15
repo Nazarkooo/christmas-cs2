@@ -11,7 +11,7 @@ export default async function SettingsAdmin() {
   if (!allowed) return <NoAccess />;
   const { t, lang } = await getDict();
   const s = await getSettings();
-  const flat = { ...s, musicUrl: s.musicUrl ?? '', ...Object.fromEntries(Object.entries(s.features).map(([k, v]) => [`f_${k}`, v])), ...Object.fromEntries(Object.entries(s.notifications).map(([k, v]) => [`n_${k}`, v])) };
+  const flat = { ...s, musicUrl: s.musicUrl ?? '', musicTracks: s.musicTracks.map((x) => `${x.title} | ${x.url}`).join('\n'), ...Object.fromEntries(Object.entries(s.features).map(([k, v]) => [`f_${k}`, v])), ...Object.fromEntries(Object.entries(s.notifications).map(([k, v]) => [`n_${k}`, v])) };
   return (
     <div className="space-y-6">
       <PageHeader title={t.admin.settings} />
@@ -23,10 +23,11 @@ export default async function SettingsAdmin() {
             { name: 'teamSize', label: tr(lang, 'Team size', 'Розмір команди'), type: 'number', cast: 'number' }]} />
       </Panel>
       <Panel className="p-5">
-        <SectionTitle title={tr(lang, 'Atmosphere', 'Атмосфера')} sub={tr(lang, 'Music never autoplays: visitors are asked once and their choice is remembered.', 'Музика ніколи не вмикається сама: відвідувача питають один раз і запам’ятовують вибір.')} />
+        <SectionTitle title={tr(lang, 'Atmosphere', 'Атмосфера')} sub={tr(lang, 'Browsers allow sound only after a click, so music starts on the first click/tap. Visitors can mute it; the choice is remembered.', 'Браузери дозволяють звук лише після кліку, тож музика стартує з першого кліку. Відвідувач може вимкнути — вибір запам’ятовується.')} />
         <SettingsForm action="settings.save" initial={flat} columns={3}
           fields={[{ name: 'musicEnabled', label: tr(lang, 'Christmas soundtrack', 'Різдвяна музика'), type: 'checkbox', cast: 'bool' },
-            { name: 'musicUrl', label: tr(lang, 'Custom audio file URL (optional, otherwise built-in carols)', 'Свій аудіофайл (необов’язково, інакше вбудовані колядки)'), type: 'url', cast: 'emptyNull' },
+            { name: 'musicDefaultOn', label: tr(lang, 'On by default (starts at the first click)', 'Увімкнена за замовчуванням (стартує з першого кліку)'), type: 'checkbox', cast: 'bool' },
+            { name: 'musicTracks', label: tr(lang, 'Playlist: one track per line, "Title | https://…mp3". Empty = built-in public-domain carols. Use only tracks you have the right to play.', 'Плейлист: по треку на рядок, «Назва | https://…mp3». Порожньо = вбудовані колядки з public domain. Лише треки, на які є права.'), type: 'textarea', cast: 'tracks' },
             { name: 'musicDefaultVolume', label: tr(lang, 'Default volume (0–1)', 'Гучність за замовчуванням (0–1)'), type: 'number', step: 0.05, cast: 'number' },
             { name: 'snowIntensity', label: tr(lang, 'Snowfall', 'Сніг'), type: 'select', options: ['off', 'low', 'medium', 'high'].map((x) => ({ value: x, label: x })) }]} />
       </Panel>

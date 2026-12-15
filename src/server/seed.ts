@@ -35,6 +35,8 @@ export async function seed(opts: { withRewards?: boolean } = {}) {
   }
   const [s] = await db.select().from(schema.settings).where(eq(schema.settings.key, 'site'));
   if (!s) await saveSettings(db, {});
+  // One-off upgrade: the earlier default volume (0.35) becomes the new quieter default.
+  else if ((s.value as { musicDefaultVolume?: number }).musicDefaultVolume === 0.35) await saveSettings(db, { musicDefaultVolume: 0.15 });
   if (opts.withRewards !== false) {
     for (const r of REWARD_CATALOGUE) {
       await db.insert(schema.rewards).values({ imageUrl: `/rewards/${r.slug}.svg`, ...r }).onConflictDoNothing({ target: schema.rewards.slug });

@@ -32,7 +32,9 @@ export const siteSettingsSchema = z.object({
   }).default({}),
   musicEnabled: z.boolean().default(true),
   musicUrl: z.string().url().nullable().default(null),
-  musicDefaultVolume: z.number().min(0).max(1).default(0.35),
+  musicTracks: z.array(z.object({ title: z.string().trim().min(1).max(120), url: z.string().url().max(1000) })).max(100).default([]),
+  musicDefaultOn: z.boolean().default(true),
+  musicDefaultVolume: z.number().min(0).max(1).default(0.15),
   snowIntensity: z.enum(['off', 'low', 'medium', 'high']).default('medium'),
   features: z.object({
     predictions: z.boolean().default(true),

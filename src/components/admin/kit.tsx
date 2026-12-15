@@ -13,7 +13,7 @@ export type FieldDef = {
   name: string; label: string; type?: 'text' | 'number' | 'textarea' | 'select' | 'checkbox' | 'datetime' | 'image' | 'url' | 'email';
   options?: { value: string; label: string }[]; required?: boolean; hint?: string; placeholder?: string; step?: number; nullable?: boolean;
   /** Dot path in the submitted payload (default: name). */ to?: string;
-  /** Conversion before submit. */ cast?: 'number' | 'list' | 'emptyNull' | 'bool';
+  /** Conversion before submit. */ cast?: 'number' | 'list' | 'emptyNull' | 'bool' | 'tracks';
   /** Only submit when changed from the initial value. */ onlyIfChanged?: boolean;
 };
 
@@ -27,6 +27,7 @@ export function buildPayload(fields: FieldDef[], values: Values, initial: Values
     if (f.cast === 'list') v = String(v ?? '').split(',').map((x) => x.trim()).filter(Boolean);
     if (f.cast === 'emptyNull') v = v === '' || v == null ? null : v;
     if (f.cast === 'bool') v = !!v;
+    if (f.cast === 'tracks') v = String(v ?? '').split('\n').map((l) => l.trim()).filter(Boolean).map((l) => { const i = l.lastIndexOf('|'); return i > 0 ? { title: l.slice(0, i).trim(), url: l.slice(i + 1).trim() } : { title: l.split('/').pop() ?? 'Track', url: l }; });
     const path = (f.to ?? f.name).split('.');
     let cur = out;
     for (const k of path.slice(0, -1)) cur = (cur[k] ??= {}) as Values;

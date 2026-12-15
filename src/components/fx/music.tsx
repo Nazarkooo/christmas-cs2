@@ -1,146 +1,105 @@
 'use client';
-// Christmas soundtrack: an original synthesized arrangement of public-domain carols (Shchedryk / Carol of the Bells,
-// Jingle Bells, We Wish You a Merry Christmas), or an admin-provided audio file. Never autoplays: it starts only after a click.
-import { AnimatePresence, motion } from 'motion/react';
-import { Music, Volume2, VolumeX } from 'lucide-react';
+// Christmas soundtrack. On by default at a low volume: browsers only allow sound after the visitor's first
+// click/tap/key press, so playback starts then. The toggle and volume are remembered per browser.
+// Plays a shuffled playlist of real recordings; if none can be loaded it falls back to a soft synthesized carol.
+import { Music, SkipForward, Volume2, VolumeX } from 'lucide-react';
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { DEFAULT_TRACKS, type Track } from '@/lib/tracks';
 import { useI18n } from '../providers';
-import { Button, cx } from '../ui/basic';
+import { cx } from '../ui/basic';
 
-type N = [number, number]; // [midi, beats]; midi 0 = rest
-const SHCHEDRYK: { bpm: number; root: number; notes: N[] } = {
-  bpm: 150, root: 43,
-  notes: [...Array(4).fill([[70, 1], [69, 0.5], [70, 0.5], [67, 1]]).flat(), ...Array(2).fill([[74, 1], [72, 0.5], [74, 0.5], [70, 1]]).flat(),
-    [77, 1], [77, 0.5], [77, 0.5], [75, 1], [74, 1], [74, 0.5], [74, 0.5], [72, 1], [70, 1], [70, 0.5], [70, 0.5], [69, 1], [67, 3],
-    ...Array(2).fill([[70, 1], [69, 0.5], [70, 0.5], [67, 1]]).flat(), [0, 3]] as N[],
-};
-const JINGLE: { bpm: number; root: number; notes: N[] } = {
-  bpm: 168, root: 48,
-  notes: ([[64, 1], [64, 1], [64, 2], [64, 1], [64, 1], [64, 2], [64, 1], [67, 1], [60, 1.5], [62, 0.5], [64, 4],
-    [65, 1], [65, 1], [65, 1.5], [65, 0.5], [65, 1], [64, 1], [64, 1], [64, 0.5], [64, 0.5], [64, 1], [62, 1], [62, 1], [64, 1], [62, 2], [67, 2],
-    [64, 1], [64, 1], [64, 2], [64, 1], [64, 1], [64, 2], [64, 1], [67, 1], [60, 1.5], [62, 0.5], [64, 4],
-    [65, 1], [65, 1], [65, 1.5], [65, 0.5], [65, 1], [64, 1], [64, 1], [64, 0.5], [64, 0.5], [67, 1], [67, 1], [65, 1], [62, 1], [60, 4], [0, 2]] as N[]).map(([m, b]) => [m ? m + 12 : 0, b] as N),
-};
-const WE_WISH: { bpm: number; root: number; notes: N[] } = {
-  bpm: 132, root: 43,
-  notes: ([[62, 1], [67, 1], [67, 0.5], [69, 0.5], [67, 0.5], [66, 0.5], [64, 1], [64, 1], [64, 1], [69, 1], [69, 0.5], [71, 0.5], [69, 0.5], [67, 0.5], [66, 1], [62, 1], [62, 1],
-    [71, 1], [71, 0.5], [72, 0.5], [71, 0.5], [69, 0.5], [67, 1], [64, 1], [62, 0.5], [62, 0.5], [64, 1], [69, 1], [66, 1], [67, 3], [0, 2]] as N[]).map(([m, b]) => [m ? m + 12 : 0, b] as N),
-};
-const PLAYLIST = [SHCHEDRYK, JINGLE, SHCHEDRYK, WE_WISH];
-
+// ---- Fallback synth (Shchedryk ostinato), used only when no recording can play ----
 const hz = (m: number) => 440 * Math.pow(2, (m - 69) / 12);
-
-class CarolSynth {
-  ctx: AudioContext; master: GainNode; timer: number | null = null; song = 0; idx = 0; next = 0;
-  constructor() {
-    this.ctx = new AudioContext();
-    this.master = this.ctx.createGain();
-    const lp = this.ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 4200;
-    const delay = this.ctx.createDelay(); delay.delayTime.value = 0.28;
-    const fb = this.ctx.createGain(); fb.gain.value = 0.28;
-    this.master.connect(lp); lp.connect(this.ctx.destination); lp.connect(delay); delay.connect(fb); fb.connect(delay); delay.connect(this.ctx.destination);
+const MELODY: [number, number][] = [...Array(4).fill([[70, 1], [69, 0.5], [70, 0.5], [67, 1]]).flat(), ...Array(2).fill([[74, 1], [72, 0.5], [74, 0.5], [70, 1]]).flat(), [0, 3]] as [number, number][];
+class Synth {
+  ctx = new AudioContext(); gain = this.ctx.createGain(); timer: number | null = null; i = 0; next = 0;
+  constructor() { this.gain.connect(this.ctx.destination); }
+  bell(m: number, t: number) {
+    const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+    o.frequency.value = hz(m); g.gain.setValueAtTime(0.2, t); g.gain.exponentialRampToValueAtTime(0.001, t + 1.2);
+    o.connect(g); g.connect(this.gain); o.start(t); o.stop(t + 1.3);
   }
-  bell(m: number, t: number, len: number) {
-    for (const [mult, amp, type] of [[1, 0.22, 'sine'], [2, 0.07, 'triangle'], [3.01, 0.03, 'sine']] as const) {
-      const o = this.ctx.createOscillator(); const g = this.ctx.createGain();
-      o.type = type; o.frequency.value = hz(m) * mult;
-      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(amp, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0008, t + Math.max(0.6, len * 2.2));
-      o.connect(g); g.connect(this.master); o.start(t); o.stop(t + Math.max(0.7, len * 2.3));
-    }
-  }
-  pad(m: number, t: number, len: number) {
-    for (const off of [0, 7, 12]) {
-      const o = this.ctx.createOscillator(); const g = this.ctx.createGain();
-      o.type = 'sine'; o.frequency.value = hz(m + off);
-      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.035, t + 0.6); g.gain.linearRampToValueAtTime(0, t + len);
-      o.connect(g); g.connect(this.master); o.start(t); o.stop(t + len + 0.05);
-    }
-  }
-  schedule = () => {
-    while (this.next < this.ctx.currentTime + 0.4) {
-      const song = PLAYLIST[this.song]; const beat = 60 / song.bpm;
-      if (this.idx === 0) this.pad(song.root, this.next, song.notes.reduce((s, [, b]) => s + b, 0) * beat);
-      const [m, b] = song.notes[this.idx];
-      if (m) this.bell(m, this.next, b * beat);
-      this.next += b * beat; this.idx++;
-      if (this.idx >= song.notes.length) { this.idx = 0; this.song = (this.song + 1) % PLAYLIST.length; }
-    }
-  };
-  async start(volume: number) {
-    await this.ctx.resume(); this.setVolume(volume);
-    this.next = this.ctx.currentTime + 0.1;
-    if (!this.timer) this.timer = window.setInterval(this.schedule, 100);
-  }
+  tick = () => { while (this.next < this.ctx.currentTime + 0.4) { const [m, b] = MELODY[this.i]; if (m) this.bell(m, this.next); this.next += b * 0.4; this.i = (this.i + 1) % MELODY.length; } };
+  async start(v: number) { await this.ctx.resume(); this.setVolume(v); this.next = this.ctx.currentTime + 0.1; this.timer ??= window.setInterval(this.tick, 100); }
   stop() { if (this.timer) clearInterval(this.timer); this.timer = null; this.ctx.suspend(); }
-  setVolume(v: number) { this.master.gain.setTargetAtTime(v * 0.9, this.ctx.currentTime, 0.05); }
+  setVolume(v: number) { this.gain.gain.value = v; }
 }
 
-type Pref = { on: boolean; vol: number; asked: boolean };
-const KEY = 'appex-music';
-const load = (def: number): Pref => { try { return { on: false, vol: def, asked: false, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { return { on: false, vol: def, asked: false }; } };
-const save = (p: Pref) => { try { localStorage.setItem(KEY, JSON.stringify(p)); } catch { /* storage unavailable */ } };
+type Pref = { on: boolean; vol: number };
+const KEY = 'appex-music-v2';
+const shuffle = <T,>(a: T[]) => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
 
-const Ctx = createContext<{ on: boolean; vol: number; toggle: () => void; setVol: (v: number) => void; enabled: boolean }>({ on: false, vol: 0.35, toggle: () => undefined, setVol: () => undefined, enabled: false });
-export const useMusic = () => useContext(Ctx);
+type Ctx = { on: boolean; vol: number; title: string | null; toggle: () => void; setVol: (v: number) => void; next: () => void; enabled: boolean };
+const MusicCtx = createContext<Ctx>({ on: false, vol: 0.15, title: null, toggle: () => undefined, setVol: () => undefined, next: () => undefined, enabled: false });
+export const useMusic = () => useContext(MusicCtx);
 
-export function MusicProvider({ enabled, url, defaultVolume, children }: { enabled: boolean; url: string | null; defaultVolume: number; children: ReactNode }) {
-  const { t } = useI18n();
-  const [pref, setPref] = useState<Pref>({ on: false, vol: defaultVolume, asked: true });
+export function MusicProvider({ enabled, tracks: custom, defaultOn, defaultVolume, children }: { enabled: boolean; tracks: { title: string; url: string }[]; defaultOn: boolean; defaultVolume: number; children: ReactNode }) {
+  const [pref, setPref] = useState<Pref>({ on: defaultOn, vol: defaultVolume });
   const [playing, setPlaying] = useState(false);
-  const synth = useRef<CarolSynth | null>(null);
+  const [title, setTitle] = useState<string | null>(null);
   const audio = useRef<HTMLAudioElement | null>(null);
+  const synth = useRef<Synth | null>(null);
+  const queue = useRef<Track[]>([]);
+  const pos = useRef(0);
+  const failures = useRef(0);
+  const prefRef = useRef(pref);
+  prefRef.current = pref;
 
-  useEffect(() => { const p = load(defaultVolume); setPref({ ...p, on: false }); }, [defaultVolume]);
-  // Browsers block audio until a user gesture: a remembered "on" preference resumes on the first click anywhere.
   useEffect(() => {
-    if (!enabled) return;
-    const p = load(defaultVolume);
-    if (!p.on) return;
-    const resume = () => { start(p.vol); document.removeEventListener('pointerdown', resume); };
-    document.addEventListener('pointerdown', resume, { once: true });
-    return () => document.removeEventListener('pointerdown', resume);
-  }, [enabled]); // eslint-disable-line react-hooks/exhaustive-deps
+    try { const saved = JSON.parse(localStorage.getItem(KEY) || 'null'); if (saved) setPref({ on: !!saved.on, vol: Number(saved.vol) || defaultVolume }); } catch { /* storage unavailable */ }
+  }, [defaultVolume]);
+  const save = (p: Pref) => { setPref(p); try { localStorage.setItem(KEY, JSON.stringify(p)); } catch { /* ignore */ } };
 
-  const start = useCallback(async (vol: number) => {
-    try {
-      if (url) {
-        audio.current ||= Object.assign(new Audio(url), { loop: true });
-        audio.current.volume = vol; await audio.current.play();
-      } else {
-        synth.current ||= new CarolSynth();
-        await synth.current.start(vol);
+  const playTrack = useCallback(async (i: number, src = 0): Promise<void> => {
+    const list = queue.current;
+    if (!list.length) return;
+    const track = list[i % list.length];
+    if (src >= track.sources.length) {
+      failures.current++;
+      if (failures.current >= list.length) { // nothing playable: soft synth fallback
+        synth.current ||= new Synth(); await synth.current.start(prefRef.current.vol * 0.6); setTitle('Shchedryk'); setPlaying(true); return;
       }
-      setPlaying(true);
-    } catch { setPlaying(false); }
-  }, [url]);
-  const stop = useCallback(() => { synth.current?.stop(); audio.current?.pause(); setPlaying(false); }, []);
+      pos.current = i + 1; return playTrack(pos.current);
+    }
+    const a = (audio.current ||= new Audio());
+    a.preload = 'auto';
+    a.volume = prefRef.current.vol;
+    a.src = track.sources[src];
+    a.onended = () => { failures.current = 0; pos.current = i + 1; playTrack(pos.current); };
+    a.onerror = () => { playTrack(i, src + 1); };
+    try { await a.play(); setTitle(track.title); setPlaying(true); failures.current = 0; } catch (e) {
+      if ((e as DOMException).name === 'NotAllowedError') { setPlaying(false); return; } // waits for a user gesture
+      return playTrack(i, src + 1);
+    }
+  }, []);
 
-  const update = (p: Partial<Pref>) => setPref((cur) => { const n = { ...cur, ...p }; save(n); return n; });
-  const toggle = () => { if (playing) { stop(); update({ on: false, asked: true }); } else { start(pref.vol); update({ on: true, asked: true }); } };
-  const setVol = (v: number) => { update({ vol: v }); synth.current?.setVolume(v); if (audio.current) audio.current.volume = v; };
+  const start = useCallback(() => {
+    if (!queue.current.length) {
+      const list: Track[] = custom.length ? custom.map((t) => ({ title: t.title, sources: [t.url] })) : DEFAULT_TRACKS;
+      queue.current = shuffle(list);
+      pos.current = 0;
+    }
+    if (audio.current?.src && audio.current.paused && !synth.current) { audio.current.volume = prefRef.current.vol; audio.current.play().then(() => setPlaying(true)).catch(() => undefined); return; }
+    if (synth.current) { synth.current.start(prefRef.current.vol * 0.6); setPlaying(true); return; }
+    playTrack(pos.current);
+  }, [custom, playTrack]);
+  const stop = useCallback(() => { audio.current?.pause(); synth.current?.stop(); setPlaying(false); }, []);
+
+  // Default on: start at the visitor's first interaction (browsers block sound before it).
+  useEffect(() => {
+    if (!enabled || !pref.on || playing) return;
+    const go = () => { remove(); start(); };
+    const remove = () => ['pointerdown', 'keydown', 'touchstart'].forEach((ev) => document.removeEventListener(ev, go));
+    ['pointerdown', 'keydown', 'touchstart'].forEach((ev) => document.addEventListener(ev, go, { once: true, passive: true }));
+    return remove;
+  }, [enabled, pref.on, playing, start]);
   useEffect(() => () => stop(), [stop]);
 
-  return (
-    <Ctx.Provider value={{ on: playing, vol: pref.vol, toggle, setVol, enabled }}>
-      {children}
-      <AnimatePresence>
-        {enabled && !pref.asked && (
-          <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0, transition: { delay: 1.2 } }} exit={{ opacity: 0, y: 10 }}
-            className="panel panel-frost fixed bottom-4 left-4 z-[60] flex w-[min(92vw,340px)] items-start gap-3 p-4" role="dialog" aria-label={t.music.prompt}>
-            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-violet/15 text-violet"><Music className="size-4" /></span>
-            <div className="min-w-0">
-              <p className="text-sm font-semibold">{t.music.prompt}</p>
-              <p className="mt-0.5 text-xs text-mute">{t.music.lead}</p>
-              <div className="mt-3 flex gap-2">
-                <Button size="sm" onClick={() => { start(pref.vol); update({ on: true, asked: true }); }}>{t.music.play}</Button>
-                <Button size="sm" variant="quiet" onClick={() => update({ asked: true })}>{t.music.notNow}</Button>
-              </div>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </Ctx.Provider>
-  );
+  const toggle = () => { if (playing) { stop(); save({ ...pref, on: false }); } else { save({ ...pref, on: true }); start(); } };
+  const setVol = (v: number) => { save({ ...pref, vol: v }); if (audio.current) audio.current.volume = v; synth.current?.setVolume(v * 0.6); };
+  const next = () => { if (synth.current) return; audio.current?.pause(); pos.current += 1; save({ ...pref, on: true }); playTrack(pos.current); };
+
+  return <MusicCtx.Provider value={{ on: playing, vol: pref.vol, title, toggle, setVol, next, enabled }}>{children}</MusicCtx.Provider>;
 }
 
 export function MusicControl() {
@@ -156,7 +115,12 @@ export function MusicControl() {
       </button>
       {open && (
         <div className="absolute right-0 top-full z-50 pt-2">
-          <div className="panel flex w-44 items-center gap-2 px-3 py-2.5">
+          <div className="panel w-64 space-y-2.5 px-3 py-3">
+            <div className="flex items-center gap-2 text-xs">
+              <Music className="size-3.5 shrink-0 text-violet" />
+              <span className="min-w-0 flex-1 truncate text-mute">{m.on && m.title ? m.title : m.on ? '…' : t.music.off}</span>
+              {m.on && <button onClick={m.next} className="rounded p-1 text-mute hover:text-snow" aria-label="Next track"><SkipForward className="size-3.5" /></button>}
+            </div>
             <label className="sr-only" htmlFor="vol">{t.music.volume}</label>
             <input id="vol" type="range" min={0} max={1} step={0.05} value={m.vol} onChange={(e) => m.setVol(Number(e.target.value))} className="w-full accent-[#a274ff]" />
           </div>
