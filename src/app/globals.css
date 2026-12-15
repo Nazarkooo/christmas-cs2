@@ -53,6 +53,7 @@ h1, h2, h3, .display { font-family: var(--font-display); letter-spacing: -0.01em
 /* Frosted glass panel: the main surface. Inner tiles use .tile and a smaller radius. */
 .panel {
   position: relative;
+  min-width: 0;
   background: linear-gradient(180deg, rgb(29 23 52 / 0.72), rgb(21 16 38 / 0.78));
   border: 1px solid rgb(207 230 255 / 0.08);
   border-radius: var(--radius-panel);

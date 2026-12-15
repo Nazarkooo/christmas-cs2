@@ -5,7 +5,7 @@ import { db, schema, type Executor } from '@/db';
 export const siteSettingsSchema = z.object({
   siteName: z.string().min(2).max(80).default('Appexoft Christmas CS2 League'),
   companyName: z.string().min(1).max(60).default('Appexoft'),
-  logoUrl: z.string().max(500).default('/brand/appexoft-logo.svg'),
+  logoUrl: z.string().max(400_000).default('/brand/appexoft-logo.svg'),
   registrationOpen: z.boolean().default(true),
   minSteamHours: z.number().int().min(0).max(20000).default(600),
   teamSize: z.number().int().min(1).max(10).default(5),

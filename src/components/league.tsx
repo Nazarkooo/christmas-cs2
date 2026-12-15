@@ -7,6 +7,19 @@ import type { MatchCard, PlayerLite, TeamLite } from '@/server/views';
 import type { StandingRow } from '@/server/tournament/formats';
 import { Avatar, Badge, cx, statusTone, TeamLogo } from './ui/basic';
 
+// Localised match title from stage, round and stored label (Swiss pool such as "1-0", or bracket round name).
+export function matchTitle(m: { isFinal: boolean; isThirdPlace: boolean; stageType?: string | null; round: number; label: string | null }, t: Awaited<ReturnType<typeof getDict>>['t']) {
+  if (m.isFinal) return t.tournament.final;
+  if (m.isThirdPlace) return t.tournament.third;
+  if (m.stageType === 'PLAYOFF') {
+    if (m.label === 'Semi-final') return t.tournament.semi;
+    if (m.label === 'Quarter-final') return t.tournament.quarter;
+    const n = m.label?.match(/Round of (\d+)/)?.[1];
+    return n ? t.tournament.roundOf.replace('{n}', n).replace('{h}', String(Number(n) / 2)) : m.label ?? t.tournament.playoffs;
+  }
+  return `${t.tournament.round} ${m.round}${m.label && /^\d+-\d+$/.test(m.label) ? ` (${m.label})` : ''}`;
+}
+
 export async function StatusBadge({ status }: { status: string }) {
   const { t } = await getDict();
   return <Badge tone={statusTone(status)} dot={status === 'LIVE'}>{(t.status as Record<string, string>)[status] ?? status}</Badge>;
@@ -25,7 +38,7 @@ export async function MatchRow({ m, compact }: { m: MatchCard; compact?: boolean
   return (
     <Link href={`/matches/${m.id}`} className="tile group flex flex-col gap-2 px-3.5 py-3 transition-colors hover:border-frost/20 hover:bg-ink/60 sm:flex-row sm:items-center sm:gap-4">
       <div className="flex shrink-0 items-center gap-2 text-xs text-mute sm:w-36 sm:flex-col sm:items-start sm:gap-1">
-        <span>{m.isFinal ? t.tournament.final : m.isThirdPlace ? t.tournament.third : m.label ?? `${t.tournament.round} ${m.round}`}</span>
+        <span>{matchTitle(m, t)}</span>
         <span className="text-faint">{m.status === 'COMPLETED' ? fmtDate(m.completedAt, lang) : fmtDate(m.scheduledAt, lang)}</span>
       </div>
       <div className="flex min-w-0 flex-1 items-center gap-3">

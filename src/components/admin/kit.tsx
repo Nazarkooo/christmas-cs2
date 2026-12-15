@@ -12,7 +12,28 @@ import { Field, Input, Modal, Select, Textarea, Toggle } from '../ui/interactive
 export type FieldDef = {
   name: string; label: string; type?: 'text' | 'number' | 'textarea' | 'select' | 'checkbox' | 'datetime' | 'image' | 'url' | 'email';
   options?: { value: string; label: string }[]; required?: boolean; hint?: string; placeholder?: string; step?: number; nullable?: boolean;
+  /** Dot path in the submitted payload (default: name). */ to?: string;
+  /** Conversion before submit. */ cast?: 'number' | 'list' | 'emptyNull' | 'bool';
+  /** Only submit when changed from the initial value. */ onlyIfChanged?: boolean;
 };
+
+// Build the action payload from field definitions (declarative, so server pages can pass it to this client form).
+export function buildPayload(fields: FieldDef[], values: Values, initial: Values) {
+  const out: Values = {};
+  for (const f of fields) {
+    let v = values[f.name];
+    if (f.onlyIfChanged && v === initial[f.name]) continue;
+    if (f.cast === 'number') v = v === '' || v == null ? null : Number(v);
+    if (f.cast === 'list') v = String(v ?? '').split(',').map((x) => x.trim()).filter(Boolean);
+    if (f.cast === 'emptyNull') v = v === '' || v == null ? null : v;
+    if (f.cast === 'bool') v = !!v;
+    const path = (f.to ?? f.name).split('.');
+    let cur = out;
+    for (const k of path.slice(0, -1)) cur = (cur[k] ??= {}) as Values;
+    cur[path[path.length - 1]] = v;
+  }
+  return out;
+}
 type Values = Record<string, unknown>;
 
 const toLocalInput = (v: unknown) => {
@@ -112,8 +133,8 @@ export function AdminAction({ action, payload = {}, label, title, variant = 'gho
 }
 
 // Inline settings form: renders fields with current values and saves them with one action.
-export function SettingsForm({ action, initial, fields, payload = {}, columns = 2, transform, submitLabel = 'Save' }: {
-  action: string; initial: Values; fields: FieldDef[]; payload?: Values; columns?: 1 | 2 | 3; transform?: (v: Values) => Values; submitLabel?: string;
+export function SettingsForm({ action, initial, fields, payload = {}, columns = 2, submitLabel = 'Save' }: {
+  action: string; initial: Values; fields: FieldDef[]; payload?: Values; columns?: 1 | 2 | 3; submitLabel?: string;
 }) {
   const toast = useToast();
   const router = useRouter();
@@ -122,7 +143,7 @@ export function SettingsForm({ action, initial, fields, payload = {}, columns = 
   return (
     <form className="space-y-4" onSubmit={async (e) => {
       e.preventDefault(); setBusy(true);
-      try { await adminAct(action, { ...payload, ...(transform ? transform(values) : values) }); toast('ok', 'Saved'); router.refresh(); } catch (err) { toast('error', (err as Error).message); } finally { setBusy(false); }
+      try { await adminAct(action, { ...payload, ...buildPayload(fields, values, initial) }); toast('ok', 'Saved'); router.refresh(); } catch (err) { toast('error', (err as Error).message); } finally { setBusy(false); }
     }}>
       <div className={cx('grid gap-4', columns === 2 && 'sm:grid-cols-2', columns === 3 && 'sm:grid-cols-3')}>
         {fields.map((f) => <div key={f.name} className={cx(f.type === 'textarea' && 'sm:col-span-full')}><FieldInput f={f} value={values[f.name]} onChange={(v) => setValues((s) => ({ ...s, [f.name]: v }))} /></div>)}

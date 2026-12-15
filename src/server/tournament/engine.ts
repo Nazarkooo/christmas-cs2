@@ -123,7 +123,7 @@ export async function startTournament(actor: Actor) {
     if (first.type === 'ROUND_ROBIN') {
       const ordered = teams.sort((a, b) => (a.seed ?? 0) - (b.seed ?? 0)).map((x) => x.id);
       for (const [ri, round] of roundRobinFixtures(ordered).entries()) {
-        for (const [si, p] of round.entries()) await insertMatch(tx, { tournamentId: t.id, stageId: first.id, round: ri + 1, slot: si, teamAId: p.teamA, teamBId: p.teamB, bo: t.settings.groupBo, label: `Round ${ri + 1}` });
+        for (const [si, p] of round.entries()) await insertMatch(tx, { tournamentId: t.id, stageId: first.id, round: ri + 1, slot: si, teamAId: p.teamA, teamBId: p.teamB, bo: t.settings.groupBo, label: null });
       }
     }
     if (first.type === 'PLAYOFF') {
@@ -179,7 +179,7 @@ export async function confirmSwissRound(actor: Actor, tournamentId: string, roun
   await db.transaction(async (tx) => {
     for (const [i, p] of pairings.entries()) {
       if (![1, 3, 5].includes(p.bo)) fail(400, 'invalid_bo');
-      await insertMatch(tx, { tournamentId, stageId: stage.id, round, slot: i, teamAId: p.teamA, teamBId: p.teamB, bo: p.bo, scheduledAt: p.scheduledAt || null, label: `Round ${round} · ${rec.get(p.teamA)}` });
+      await insertMatch(tx, { tournamentId, stageId: stage.id, round, slot: i, teamAId: p.teamA, teamBId: p.teamB, bo: p.bo, scheduledAt: p.scheduledAt || null, label: rec.get(p.teamA) ?? null });
     }
     await activity(tx, 'pairings', `Swiss round ${round} pairings are out`, `Пари ${round}-го раунду швейцарки опубліковано`, '/tournament', tournamentId);
     await audit(tx, actor, 'swiss.confirm_round', 'tournament', tournamentId, null, { round, pairings });

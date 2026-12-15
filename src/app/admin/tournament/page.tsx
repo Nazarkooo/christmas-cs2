@@ -34,19 +34,16 @@ export default async function TournamentAdmin() {
           initial={{ name: T.name, format: T.format, registrationDeadline: T.registrationDeadline?.toISOString() ?? null, startAt: T.startAt?.toISOString() ?? null, playoffsAt: T.playoffsAt?.toISOString() ?? null, finalAt: T.finalAt?.toISOString() ?? null,
             teamCount: s.teamCount, teamSize: s.teamSize, swissRounds: s.swissRounds, swissWinsToQualify: s.swissWinsToQualify, swissLossesToEliminate: s.swissLossesToEliminate, qualificationSlots: s.qualificationSlots,
             groupBo: String(s.groupBo), decidingBo: String(s.decidingBo), playoffBo: String(s.playoffBo), finalBo: String(s.finalBo), thirdPlaceMatch: s.thirdPlaceMatch, mapPool: s.mapPool.join(', ') }}
-          transform={(v) => ({ name: v.name, ...(started ? {} : { format: v.format }), registrationDeadline: v.registrationDeadline ?? '', startAt: v.startAt ?? '', playoffsAt: v.playoffsAt ?? '', finalAt: v.finalAt ?? '',
-            settings: { teamCount: Number(v.teamCount), teamSize: Number(v.teamSize), swissRounds: Number(v.swissRounds), swissWinsToQualify: Number(v.swissWinsToQualify), swissLossesToEliminate: Number(v.swissLossesToEliminate), qualificationSlots: Number(v.qualificationSlots),
-              groupBo: Number(v.groupBo), decidingBo: Number(v.decidingBo), playoffBo: Number(v.playoffBo), finalBo: Number(v.finalBo), thirdPlaceMatch: !!v.thirdPlaceMatch, mapPool: String(v.mapPool).split(',').map((x) => x.trim()).filter(Boolean) } })}
           fields={[
-            { name: 'name', label: tr(lang, 'Name', 'Назва') }, { name: 'format', label: t.tournament.format, type: 'select', options: fmts },
-            { name: 'teamCount', label: tr(lang, 'Number of teams', 'Кількість команд'), type: 'number' },
+            { name: 'name', label: tr(lang, 'Name', 'Назва') }, ...(started ? [] : [{ name: 'format', label: t.tournament.format, type: 'select' as const, options: fmts }]),
+            { name: 'teamCount', label: tr(lang, 'Number of teams', 'Кількість команд'), type: 'number', to: 'settings.teamCount', cast: 'number' },
             { name: 'registrationDeadline', label: t.tournament.deadline, type: 'datetime' }, { name: 'startAt', label: t.tournament.start, type: 'datetime' },
             { name: 'playoffsAt', label: t.tournament.playoffStart, type: 'datetime' }, { name: 'finalAt', label: t.tournament.finalDate, type: 'datetime' },
-            { name: 'teamSize', label: tr(lang, 'Team size', 'Розмір команди'), type: 'number' }, { name: 'swissRounds', label: tr(lang, 'Swiss rounds', 'Раундів швейцарки'), type: 'number' },
-            { name: 'swissWinsToQualify', label: tr(lang, 'Wins to qualify', 'Перемог для виходу'), type: 'number' }, { name: 'swissLossesToEliminate', label: tr(lang, 'Losses to be eliminated', 'Поразок до вибування'), type: 'number' },
-            { name: 'qualificationSlots', label: tr(lang, 'Playoff slots', 'Місць у плей-офф'), type: 'number' },
-            ...(['groupBo', 'decidingBo', 'playoffBo', 'finalBo'] as const).map((k) => ({ name: k, label: { groupBo: tr(lang, 'Group matches', 'Групові матчі'), decidingBo: tr(lang, 'Deciding Swiss matches', 'Вирішальні матчі швейцарки'), playoffBo: t.tournament.playoffs, finalBo: t.tournament.final }[k], type: 'select' as const, options: [1, 3, 5].map((b) => ({ value: String(b), label: `BO${b}` })) })),
-            { name: 'thirdPlaceMatch', label: t.tournament.third, type: 'checkbox' }, { name: 'mapPool', label: tr(lang, 'Map pool (comma separated)', 'Пул мап (через кому)'), type: 'textarea' },
+            { name: 'teamSize', to: 'settings.teamSize', cast: 'number', label: tr(lang, 'Team size', 'Розмір команди'), type: 'number' }, { name: 'swissRounds', to: 'settings.swissRounds', cast: 'number', label: tr(lang, 'Swiss rounds', 'Раундів швейцарки'), type: 'number' },
+            { name: 'swissWinsToQualify', to: 'settings.swissWinsToQualify', cast: 'number', label: tr(lang, 'Wins to qualify', 'Перемог для виходу'), type: 'number' }, { name: 'swissLossesToEliminate', to: 'settings.swissLossesToEliminate', cast: 'number', label: tr(lang, 'Losses to be eliminated', 'Поразок до вибування'), type: 'number' },
+            { name: 'qualificationSlots', to: 'settings.qualificationSlots', cast: 'number', label: tr(lang, 'Playoff slots', 'Місць у плей-офф'), type: 'number' },
+            ...(['groupBo', 'decidingBo', 'playoffBo', 'finalBo'] as const).map((k) => ({ name: k, to: `settings.${k}`, cast: 'number' as const, label: { groupBo: tr(lang, 'Group matches', 'Групові матчі'), decidingBo: tr(lang, 'Deciding Swiss matches', 'Вирішальні матчі швейцарки'), playoffBo: t.tournament.playoffs, finalBo: t.tournament.final }[k], type: 'select' as const, options: [1, 3, 5].map((b) => ({ value: String(b), label: `BO${b}` })) })),
+            { name: 'thirdPlaceMatch', label: t.tournament.third, type: 'checkbox', to: 'settings.thirdPlaceMatch', cast: 'bool' }, { name: 'mapPool', label: tr(lang, 'Map pool (comma separated)', 'Пул мап (через кому)'), type: 'textarea', to: 'settings.mapPool', cast: 'list' },
           ]} />
       </Panel>
 

@@ -124,7 +124,7 @@ export const adminActions = {
     ({ userId, amount, reason: r, category }, c) => adjustBalance(c.actor, userId, amount, r, category)),
   'economy.settings': action('economy.configure', siteSettingsSchema.pick({ startingBalance: true, minStake: true, maxStake: true, oddsMargin: true, predictionsPaused: true, oddsWeights: true }).partial(),
     async (patch, c) => db.transaction(async (tx) => { const r = await saveSettings(tx, patch); await audit(tx, c.actor, 'economy.settings', 'settings', 'site', pick(r.before, patch), pick(r.after, patch)); })),
-  'reward.save': action('rewards.manage', z.object({ id: id.nullable(), reward: rewardSchema }), ({ id: rid, reward }, c) => upsertReward(c.actor, rid, reward as Parameters<typeof upsertReward>[2])),
+  'reward.save': action('rewards.manage', rewardSchema.extend({ id: id.nullable() }), ({ id: rid, ...reward }, c) => upsertReward(c.actor, rid, reward as Parameters<typeof upsertReward>[2])),
   'redemption.status': action('rewards.fulfil', z.object({ id, status: z.enum(['APPROVED', 'REJECTED', 'PROCESSING', 'DELIVERED']), note: z.string().max(500).optional() }),
     ({ id: rid, status, note }, c) => setRedemptionStatus(c.actor, rid, status, note)),
 

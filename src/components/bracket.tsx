@@ -4,6 +4,7 @@ import { Trophy } from 'lucide-react';
 import { getDict } from '@/i18n/server';
 import { fmtDate } from '@/lib/format';
 import type { MatchCard } from '@/server/views';
+import { matchTitle } from './league';
 import { cx, TeamLogo } from './ui/basic';
 
 async function Card({ m, final }: { m: MatchCard; final?: boolean }) {
@@ -23,7 +24,7 @@ async function Card({ m, final }: { m: MatchCard; final?: boolean }) {
     <Link href={`/matches/${m.id}`} className={cx('block w-full overflow-hidden rounded-[10px] border bg-ink/80 transition-colors hover:border-violet/60',
       final ? 'border-gold/50 shadow-[0_0_40px_-10px_rgb(242_196_109/0.5)]' : m.status === 'LIVE' ? 'border-live/50' : 'border-frost/10')}>
       <div className="flex items-center justify-between border-b border-frost/[0.06] px-2.5 py-1 text-[11px] text-mute">
-        <span>{final ? t.tournament.final : m.label}</span><span>BO{m.bo}{m.scheduledAt && !done ? ` · ${fmtDate(m.scheduledAt, lang, { day: 'numeric', month: 'short' })}` : ''}</span>
+        <span>{matchTitle({ ...m, stageType: 'PLAYOFF' }, t)}</span><span>BO{m.bo}{m.scheduledAt && !done ? ` · ${fmtDate(m.scheduledAt, lang, { day: 'numeric', month: 'short' })}` : ''}</span>
       </div>
       {row(m.teamA, m.mapsA)}
       <div className="h-px bg-frost/[0.06]" />

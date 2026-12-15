@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Crown, ExternalLink } from 'lucide-react';
-import { StatusBadge } from '@/components/league';
+import { matchTitle, StatusBadge } from '@/components/league';
 import { MatchMaps, type MapView, type ScoreRow } from '@/components/match-maps';
 import { Markets } from '@/components/predict';
 import { Avatar, Badge, buttonClass, cx, Panel, SectionTitle, TeamLogo } from '@/components/ui/basic';
@@ -59,7 +59,7 @@ export default async function MatchPage({ params }: { params: Promise<{ id: stri
   };
   const cA = comp(m.teamAId), cB = comp(m.teamBId);
   const fA = m.teamAId ? L.forms.get(m.teamAId) : null, fB = m.teamBId ? L.forms.get(m.teamBId) : null;
-  const title = m.isFinal ? t.tournament.final : m.isThirdPlace ? t.tournament.third : m.label ?? `${t.tournament.round} ${m.round}`;
+  const title = matchTitle({ ...m, stageType: m.stage?.type }, t);
   const done = m.status === 'COMPLETED' || m.status === 'LIVE';
 
   return (
