@@ -1,0 +1,64 @@
+import { eq } from 'drizzle-orm';
+import { z } from 'zod';
+import { db, schema, type Executor } from '@/db';
+
+export const siteSettingsSchema = z.object({
+  siteName: z.string().min(2).max(80).default('Appexoft Christmas CS2 League'),
+  companyName: z.string().min(1).max(60).default('Appexoft'),
+  logoUrl: z.string().max(500).default('/brand/appexoft-logo.svg'),
+  registrationOpen: z.boolean().default(true),
+  minSteamHours: z.number().int().min(0).max(20000).default(600),
+  teamSize: z.number().int().min(1).max(10).default(5),
+  startingBalance: z.number().int().min(0).max(1_000_000).default(1000),
+  minStake: z.number().int().min(1).default(10),
+  maxStake: z.number().int().min(1).default(1000),
+  oddsMargin: z.number().min(0).max(0.3).default(0.06),
+  predictionsPaused: z.boolean().default(false),
+  oddsWeights: z.object({
+    winRate: z.number().min(0).max(5).default(1),
+    form: z.number().min(0).max(5).default(0.8),
+    headToHead: z.number().min(0).max(5).default(0.5),
+    rating: z.number().min(0).max(5).default(1.2),
+    kd: z.number().min(0).max(5).default(0.6),
+    adr: z.number().min(0).max(5).default(0.6),
+    map: z.number().min(0).max(5).default(0.7),
+    rosterChange: z.number().min(0).max(5).default(0.3),
+  }).default({}),
+  awards: z.object({
+    minMapsShare: z.number().min(0).max(1).default(0.5),
+    headshotMinKills: z.number().int().min(0).default(40),
+    awpMinKills: z.number().int().min(0).default(10),
+    clutchMinAttemptsNote: z.string().default(''),
+  }).default({}),
+  musicEnabled: z.boolean().default(true),
+  musicUrl: z.string().url().nullable().default(null),
+  musicDefaultVolume: z.number().min(0).max(1).default(0.35),
+  snowIntensity: z.enum(['off', 'low', 'medium', 'high']).default('medium'),
+  features: z.object({
+    predictions: z.boolean().default(true),
+    rewards: z.boolean().default(true),
+    voting: z.boolean().default(true),
+    freeAgents: z.boolean().default(true),
+    achievements: z.boolean().default(true),
+    activityFeed: z.boolean().default(true),
+  }).default({}),
+  notifications: z.object({
+    emailOnboarding: z.boolean().default(true),
+    matchReminders: z.boolean().default(true),
+  }).default({}),
+});
+export type SiteSettings = z.infer<typeof siteSettingsSchema>;
+
+export async function getSettings(ex: Executor = db): Promise<SiteSettings> {
+  const [row] = await ex.select().from(schema.settings).where(eq(schema.settings.key, 'site'));
+  const parsed = siteSettingsSchema.safeParse(row?.value ?? {});
+  return parsed.success ? parsed.data : siteSettingsSchema.parse({});
+}
+
+export async function saveSettings(ex: Executor, patch: Partial<SiteSettings>) {
+  const current = await getSettings(ex);
+  const next = siteSettingsSchema.parse({ ...current, ...patch });
+  await ex.insert(schema.settings).values({ key: 'site', value: next })
+    .onConflictDoUpdate({ target: schema.settings.key, set: { value: next, updatedAt: new Date() } });
+  return { before: current, after: next };
+}
