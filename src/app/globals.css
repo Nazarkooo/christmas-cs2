@@ -1,0 +1,100 @@
+@import "tailwindcss";
+@import "@fontsource-variable/tektur";
+@import "@fontsource-variable/onest";
+
+/* Appexoft "Frost HUD": a CS2 heads-up display seen through frosted winter glass.
+   Midnight violet base, violet for interaction, frost blue for winter light, ember gold for honours. */
+@theme {
+  --color-night: #0d0a1a;
+  --color-ink: #151026;
+  --color-ink-2: #1d1734;
+  --color-line: #2c2448;
+  --color-violet: #a274ff;
+  --color-violet-deep: #6d3fe0;
+  --color-frost: #cfe6ff;
+  --color-frost-dim: #7fa6cc;
+  --color-gold: #f2c46d;
+  --color-snow: #eeeaf7;
+  --color-mute: #9c94b8;
+  --color-faint: #6b6488;
+  --color-win: #5ee6a8;
+  --color-loss: #ff6b8b;
+  --color-live: #ff5d73;
+
+  --font-display: "Tektur Variable", "Onest Variable", system-ui, sans-serif;
+  --font-sans: "Onest Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --radius-panel: 18px;
+  --radius-tile: 10px;
+
+  --shadow-glow: 0 0 0 1px rgb(162 116 255 / 0.35), 0 8px 30px -8px rgb(162 116 255 / 0.45);
+  --shadow-deep: 0 20px 50px -20px rgb(0 0 0 / 0.7);
+}
+
+:root { color-scheme: dark; }
+html { background: var(--color-night); }
+body {
+  font-family: var(--font-sans);
+  color: var(--color-snow);
+  background:
+    radial-gradient(1200px 600px at 85% -10%, rgb(109 63 224 / 0.22), transparent 60%),
+    radial-gradient(900px 500px at -10% 30%, rgb(127 166 204 / 0.08), transparent 60%),
+    var(--color-night);
+  background-attachment: fixed;
+  -webkit-font-smoothing: antialiased;
+  font-feature-settings: "ss01", "cv11";
+}
+
+h1, h2, h3, .display { font-family: var(--font-display); letter-spacing: -0.01em; }
+.nums { font-family: var(--font-display); font-variant-numeric: tabular-nums; }
+
+/* Frosted glass panel: the main surface. Inner tiles use .tile and a smaller radius. */
+.panel {
+  position: relative;
+  background: linear-gradient(180deg, rgb(29 23 52 / 0.72), rgb(21 16 38 / 0.78));
+  border: 1px solid rgb(207 230 255 / 0.08);
+  border-radius: var(--radius-panel);
+  backdrop-filter: blur(14px) saturate(130%);
+  -webkit-backdrop-filter: blur(14px) saturate(130%);
+  box-shadow: inset 0 1px 0 rgb(207 230 255 / 0.06), var(--shadow-deep);
+}
+.panel-frost::before {
+  /* Frost creeping in from the top-left corner. */
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: radial-gradient(220px 120px at 0% 0%, rgb(207 230 255 / 0.12), transparent 70%);
+}
+.tile { background: rgb(13 10 26 / 0.55); border: 1px solid rgb(207 230 255 / 0.06); border-radius: var(--radius-tile); }
+
+.hud-corners { position: relative; }
+.hud-corners::after {
+  content: ""; position: absolute; inset: -1px; pointer-events: none; border-radius: inherit;
+  background:
+    linear-gradient(var(--color-frost), var(--color-frost)) top left / 14px 1px no-repeat,
+    linear-gradient(var(--color-frost), var(--color-frost)) top left / 1px 14px no-repeat,
+    linear-gradient(var(--color-frost), var(--color-frost)) bottom right / 14px 1px no-repeat,
+    linear-gradient(var(--color-frost), var(--color-frost)) bottom right / 1px 14px no-repeat;
+  opacity: 0.5;
+}
+
+.focus-ring { outline: none; }
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--color-frost); outline-offset: 2px; border-radius: 6px;
+}
+
+.scrollbar-thin { scrollbar-width: thin; scrollbar-color: var(--color-line) transparent; }
+
+/* String lights along the header edge. */
+.garland { height: 10px; background-image: radial-gradient(circle at 6px 4px, var(--c, #f2c46d) 2px, transparent 3px); background-size: 28px 10px; }
+@keyframes twinkle { 0%, 100% { opacity: .35 } 50% { opacity: 1 } }
+.garland-a { --c: #f2c46d; animation: twinkle 3.2s ease-in-out infinite; }
+.garland-b { --c: #cfe6ff; background-position: 14px 0; animation: twinkle 3.2s ease-in-out 1.6s infinite; }
+
+@keyframes shimmer { 0% { background-position: -400px 0 } 100% { background-position: 400px 0 } }
+.skeleton { background: linear-gradient(90deg, rgb(255 255 255 / 0.04), rgb(255 255 255 / 0.09), rgb(255 255 255 / 0.04)); background-size: 800px 100%; animation: shimmer 1.6s linear infinite; border-radius: 8px; }
+
+@keyframes pulse-live { 0%, 100% { box-shadow: 0 0 0 0 rgb(255 93 115 / 0.6) } 50% { box-shadow: 0 0 0 6px rgb(255 93 115 / 0) } }
+.live-dot { animation: pulse-live 1.8s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; scroll-behavior: auto !important; }
+}

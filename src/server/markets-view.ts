@@ -1,0 +1,32 @@
+import 'server-only';
+import { and, eq } from 'drizzle-orm';
+import { db, schema } from '@/db';
+import type { Dict } from '@/i18n/dict';
+import { format } from '@/i18n/dict';
+import type { MarketDef } from '@/components/predict';
+import { marketsFor } from './predictions';
+import type { League } from './views';
+import type { MatchFull } from './tournament/data';
+
+export async function myPredictions(userId: string | undefined, tournamentId: string) {
+  if (!userId) return [];
+  return db.select().from(schema.predictions).where(and(eq(schema.predictions.userId, userId), eq(schema.predictions.tournamentId, tournamentId)));
+}
+
+export function matchMarketDefs(L: League, m: MatchFull, t: Dict, mine: (typeof schema.predictions.$inferSelect)[]): MarketDef[] {
+  const mk = marketsFor(L.data, L.forms, m, L.settings);
+  if (!mk) return [];
+  const name = (id: string) => L.teamById.get(id)?.name ?? '?';
+  const my = (market: string, mapOrder = 0) => {
+    const p = mine.find((x) => x.matchId === m.id && x.market === market && x.mapOrder === mapOrder);
+    return p ? { selection: p.selection, stake: p.stake, odds: p.odds, status: p.status } : null;
+  };
+  const defs: MarketDef[] = [
+    { key: `${m.id}:w`, title: t.predict.winner, market: 'MATCH_WINNER', matchId: m.id, open: mk.open, mine: my('MATCH_WINNER'), options: mk.winner.map((o) => ({ ...o, label: name(o.selection) })) },
+  ];
+  if (mk.exactScore.length) defs.push({ key: `${m.id}:e`, title: t.predict.exact, market: 'EXACT_SCORE', matchId: m.id, open: mk.open, mine: my('EXACT_SCORE'), options: mk.exactScore.map((o) => ({ ...o, label: o.selection })) });
+  if (m.bo > 1) for (const mp of mk.maps) {
+    defs.push({ key: `${m.id}:m${mp.mapOrder}`, title: format(t.predict.map, { n: mp.mapOrder }) + (mp.mapName ? ` (${mp.mapName})` : ''), market: 'MAP_WINNER', matchId: m.id, mapOrder: mp.mapOrder, open: mk.open, mine: my('MAP_WINNER', mp.mapOrder), options: mp.options.map((o) => ({ ...o, label: name(o.selection) })) });
+  }
+  return defs;
+}
