@@ -46,7 +46,7 @@ export default async function Home() {
             <Swords className="size-5 text-frost-dim" aria-hidden />
           </div>
           {countdown.next ? <Countdown to={countdown.next.at} /> : (
-            <div className="nums text-[44px] font-semibold leading-none text-frost sm:text-[64px]">{status === 'COMPLETED' ? 'GG' : 'LIVE'}</div>
+            <div className="nums display text-[44px] font-semibold leading-none text-frost sm:text-[64px]">{status === 'COMPLETED' ? 'GG' : 'LIVE'}</div>
           )}
           <dl className="mt-8 grid grid-cols-3 gap-3 border-t border-frost/[0.07] pt-5 text-sm">
             {countdown.all.map((c) => (
@@ -70,7 +70,7 @@ export default async function Home() {
           { l: t.home.statStatus, v: <span className="text-base">{(t.status as Record<string, string>)[status]}</span> },
         ].map((s, i) => (
           <div key={i} className="px-5 py-5">
-            <div className="nums truncate text-2xl font-semibold sm:text-[28px]">{s.v}</div>
+            <div className="nums display truncate text-2xl font-semibold sm:text-[28px]">{s.v}</div>
             <div className="mt-1 text-xs text-mute">{s.l}</div>
           </div>
         ))}
@@ -85,7 +85,7 @@ export default async function Home() {
                 {[featured.teamA, null, featured.teamB].map((team, i) => i === 1 ? (
                   <div key="vs" className="text-center">
                     {featured.status === 'COMPLETED' || featured.status === 'LIVE'
-                      ? <div className="nums text-4xl font-semibold">{featured.mapsA}<span className="text-faint">:</span>{featured.mapsB}</div>
+                      ? <div className="nums display text-4xl font-semibold">{featured.mapsA}<span className="text-faint">:</span>{featured.mapsB}</div>
                       : <div className="nums text-sm text-mute">BO{featured.bo}</div>}
                     <div className="mt-2"><StatusBadge status={featured.status} /></div>
                   </div>
@@ -127,7 +127,7 @@ export default async function Home() {
               </div>
               <dl className="mt-6 grid grid-cols-3 gap-3">
                 {[[t.stats.rating, v.mvp.agg.rating.toFixed(2)], [t.stats.kd, v.mvp.agg.kd.toFixed(2)], [t.stats.adr, v.mvp.agg.adr]].map(([l, x]) => (
-                  <div key={String(l)} className="tile px-3 py-2.5"><dd className="nums text-xl font-semibold text-gold">{x}</dd><dt className="text-xs text-mute">{l}</dt></div>
+                  <div key={String(l)} className="tile px-3 py-2.5"><dd className="nums display text-xl font-semibold text-gold">{x}</dd><dt className="text-xs text-mute">{l}</dt></div>
                 ))}
               </dl>
               {v.playerOfDay?.player && (

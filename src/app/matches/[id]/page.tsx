@@ -76,7 +76,7 @@ export default async function MatchPage({ params }: { params: Promise<{ id: stri
             </Link>
           ))}
           <div className="text-center">
-            {done ? <div className="nums text-5xl font-bold sm:text-6xl">{m.mapsA}<span className="mx-1 text-faint">:</span>{m.mapsB}</div> : <div className="nums text-2xl text-mute">{t.common.vs}</div>}
+            {done ? <div className="nums display text-5xl font-bold sm:text-6xl">{m.mapsA}<span className="mx-1 text-faint">:</span>{m.mapsB}</div> : <div className="nums text-2xl text-mute">{t.common.vs}</div>}
             {m.isForfeit && <p className="mt-1 text-xs text-gold">{t.matches.forfeit}</p>}
           </div>
         </div>

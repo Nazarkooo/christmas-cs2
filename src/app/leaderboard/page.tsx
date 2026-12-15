@@ -85,7 +85,7 @@ export default async function LeaderboardPage({ searchParams }: { searchParams: 
                     <span className="nums mt-3 text-xs text-mute">#{place}</span>
                     <span className="display mt-1 max-w-full truncate font-semibold sm:text-lg">{e.nickname}</span>
                     <span className="max-w-full truncate text-xs text-mute">{e.team ?? '—'}</span>
-                    <span className={cx('nums mt-2 text-xl font-semibold', place === 1 ? 'text-gold' : 'text-snow')}>{e.display}</span>
+                    <span className={cx('nums display mt-2 text-xl font-semibold', place === 1 ? 'text-gold' : 'text-snow')}>{e.display}</span>
                   </Link>
                 );
               })}

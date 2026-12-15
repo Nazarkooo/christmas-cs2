@@ -1,0 +1,51 @@
+import Link from 'next/link';
+import { desc, eq, sql } from 'drizzle-orm';
+import { ActivityFeed } from '@/components/league';
+import { PageHeader, Panel, SectionTitle, Stat } from '@/components/ui/basic';
+import { db, schema } from '@/db';
+import { getDict } from '@/i18n/server';
+import { fmtNum } from '@/lib/format';
+import { adminPage, tr } from '@/server/admin-guard';
+
+export default async function AdminOverview() {
+  await adminPage();
+  const { t, lang } = await getDict();
+  const count = async (q: Promise<{ n: number }[]>) => (await q)[0].n;
+  const n = sql<number>`count(*)::int`;
+  const [regs, teams, verified, pending, played, upcoming, circ, pendingRewards, activePreds, manualReview] = await Promise.all([
+    count(db.select({ n }).from(schema.registrations)),
+    count(db.select({ n }).from(schema.teams).where(eq(schema.teams.status, 'APPROVED'))),
+    count(db.select({ n }).from(schema.steamAccounts).where(eq(schema.steamAccounts.status, 'VERIFIED'))),
+    count(db.select({ n }).from(schema.registrations).where(eq(schema.registrations.status, 'PENDING'))),
+    count(db.select({ n }).from(schema.matches).where(eq(schema.matches.status, 'COMPLETED'))),
+    count(db.select({ n }).from(schema.matches).where(sql`${schema.matches.status} in ('UPCOMING','LIVE','POSTPONED')`)),
+    db.select({ n: sql<number>`coalesce(sum(balance),0)::int` }).from(schema.wallets).then((r) => r[0].n),
+    count(db.select({ n }).from(schema.rewardRedemptions).where(eq(schema.rewardRedemptions.status, 'PENDING'))),
+    count(db.select({ n }).from(schema.predictions).where(eq(schema.predictions.status, 'OPEN'))),
+    count(db.select({ n }).from(schema.steamAccounts).where(eq(schema.steamAccounts.status, 'PENDING_MANUAL_REVIEW'))),
+  ]);
+  const activity = await db.select().from(schema.activityEvents).orderBy(desc(schema.activityEvents.createdAt)).limit(12);
+  const audits = await db.select().from(schema.auditLogs).orderBy(desc(schema.auditLogs.createdAt)).limit(10);
+  const tiles: [string, number | string, string?][] = [
+    [tr(lang, 'Registrations', 'Заявок'), regs, '/admin/registrations'], [tr(lang, 'Approved teams', 'Схвалених команд'), teams, '/admin/teams'],
+    [tr(lang, 'Verified Steam', 'Steam підтверджено'), verified, '/admin/players'], [tr(lang, 'Pending approvals', 'Очікують схвалення'), pending, '/admin/registrations'],
+    [tr(lang, 'Manual Steam review', 'Ручна перевірка Steam'), manualReview, '/admin/players?steam=PENDING_MANUAL_REVIEW'], [tr(lang, 'Matches played', 'Зіграно матчів'), played, '/admin/matches'],
+    [tr(lang, 'Upcoming matches', 'Наступних матчів'), upcoming, '/admin/matches'], [tr(lang, 'APC in circulation', 'APC в обігу'), fmtNum(circ, lang), '/admin/economy'],
+    [tr(lang, 'Pending reward requests', 'Запитів на нагороди'), pendingRewards, '/admin/rewards'], [tr(lang, 'Active predictions', 'Активних прогнозів'), activePreds, '/admin/economy'],
+  ];
+  return (
+    <div className="space-y-6">
+      <PageHeader title={t.admin.overview} />
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
+        {tiles.map(([l, v, href]) => <Link key={l} href={href ?? '#'} className="panel p-4 hover:border-violet/40"><Stat label={l} value={v} /></Link>)}
+      </div>
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Panel className="p-5"><SectionTitle title={tr(lang, 'Latest activity', 'Остання активність')} /><ActivityFeed items={activity} /></Panel>
+        <Panel className="p-5">
+          <SectionTitle title={t.admin.audit} action={<Link href="/admin/audit" className="text-sm text-violet hover:underline">{t.common.seeAll}</Link>} />
+          <ul className="divide-y divide-frost/[0.06] text-sm">{audits.map((a) => <li key={a.id} className="flex gap-3 py-2"><span className="font-mono text-xs text-mute">{a.action}</span><span className="truncate">{a.actorName}</span><span className="ml-auto shrink-0 text-xs text-faint">{a.createdAt.toLocaleString(lang === 'uk' ? 'uk-UA' : 'en-GB', { timeZone: 'Europe/Kyiv' })}</span></li>)}</ul>
+        </Panel>
+      </div>
+    </div>
+  );
+}

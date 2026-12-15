@@ -87,9 +87,9 @@ export function Countdown({ to, className }: { to: string | Date; className?: st
     <div className={cx('flex items-end gap-2 sm:gap-3', className)} role="timer" aria-live="off">
       {parts.map((p, i) => (
         <div key={i} className="flex items-end gap-2 sm:gap-3">
-          {i > 0 && <span className="nums pb-3 text-2xl text-frost-dim sm:text-4xl" aria-hidden>:</span>}
+          {i > 0 && <span className="nums display pb-3 text-2xl text-frost-dim sm:text-4xl" aria-hidden>:</span>}
           <div className="text-center">
-            <div className="nums w-[2.2ch] text-[44px] font-semibold leading-none text-frost tabular-nums sm:text-[72px]" suppressHydrationWarning>{now == null ? '--' : String(p.v).padStart(2, '0')}</div>
+            <div className="nums display w-[2.2ch] text-[44px] font-semibold leading-none text-frost tabular-nums sm:text-[72px]" suppressHydrationWarning>{now == null ? '--' : String(p.v).padStart(2, '0')}</div>
             <div className="mt-2 text-xs text-mute">{p.l}</div>
           </div>
         </div>

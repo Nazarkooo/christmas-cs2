@@ -140,7 +140,7 @@ export function RankDelta({ current, previous }: { current: number; previous: nu
 export function Stat({ label, value, sub, className }: { label: ReactNode; value: ReactNode; sub?: ReactNode; className?: string }) {
   return (
     <div className={cx('min-w-0', className)}>
-      <div className="nums truncate text-2xl font-semibold">{value}</div>
+      <div className="nums display truncate text-2xl font-semibold">{value}</div>
       <div className="mt-0.5 text-xs text-mute">{label}</div>
       {sub && <div className="mt-1 text-xs text-faint">{sub}</div>}
     </div>

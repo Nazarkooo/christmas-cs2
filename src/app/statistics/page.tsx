@@ -57,7 +57,7 @@ export default async function StatisticsPage() {
                       <Avatar src={p.avatarUrl} name={p.nickname} size={mvp ? 80 : 44} className={mvp ? 'ring-2 ring-gold/60' : ''} />
                       <span className="min-w-0"><span className={cx('block truncate font-semibold hover:text-violet', mvp && 'display text-2xl')}>{p.nickname}</span><span className="block truncate text-xs text-mute">{p.teamName}</span></span>
                     </Link>
-                    <p className={cx('nums mt-3 text-gold', mvp ? 'text-3xl font-semibold' : 'text-sm')}>{top.value}</p>
+                    <p className={cx('nums display mt-3 text-gold', mvp ? 'text-3xl font-semibold' : 'text-sm')}>{top.value}</p>
                     {aw.ranking.length > 1 && (
                       <ol className="mt-3 space-y-1 border-t border-frost/[0.06] pt-2 text-xs text-mute">
                         {aw.ranking.slice(1).map((r, i) => <li key={r.playerId} className="flex justify-between gap-2"><span className="truncate">{i + 2}. {L.playerById.get(r.playerId)?.nickname}</span><span className="nums shrink-0">{r.value}</span></li>)}

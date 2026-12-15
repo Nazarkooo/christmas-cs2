@@ -45,8 +45,10 @@ body {
   font-feature-settings: "ss01", "cv11";
 }
 
+/* Data numbers use Onest tabular figures (Tektur's % and slashes read poorly at small sizes);
+   headline numbers add .display to get the HUD face. */
+.nums { font-variant-numeric: tabular-nums; }
 h1, h2, h3, .display { font-family: var(--font-display); letter-spacing: -0.01em; }
-.nums { font-family: var(--font-display); font-variant-numeric: tabular-nums; }
 
 /* Frosted glass panel: the main surface. Inner tiles use .tile and a smaller radius. */
 .panel {

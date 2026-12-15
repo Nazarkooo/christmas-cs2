@@ -68,14 +68,18 @@ export const adminActions = {
   'user.status': action('players.manage', z.object({ userId: id, status: z.enum(['ACTIVE', 'SUSPENDED']), reason }), ({ userId, status, reason: r }, c) => people.setUserStatus(c.actor, userId, status, r)),
   'user.reset_link': action('players.reset_password', z.object({ userId: id }), ({ userId }, c) => people.issueResetLink(c.actor, userId)),
   'user.roles': action('roles.manage', z.object({ userId: id, roles: z.array(z.string()).max(6) }), ({ userId, roles }, c) => people.setRoles(c.actor, userId, roles)),
-  'user.create_staff': action('roles.manage', z.object({ username: z.string().trim().regex(/^[a-z0-9_.]{3,24}$/), email: z.string().email(), roles: z.array(z.string()).min(1) }),
-    (input, c) => people.createStaffUser(c.actor, input)),
+  'user.create_staff': action('roles.manage', z.object({ username: z.string().trim().regex(/^[a-z0-9_.]{3,24}$/), email: z.string().email(), role: z.string() }),
+    ({ role, ...input }, c) => people.createStaffUser(c.actor, { ...input, roles: [role] })),
 
   // Teams & free agents
   'team.update': action('teams.manage', z.object({ id, name: z.string().trim().min(2).max(32).optional(), tag: z.string().trim().regex(/^[A-Za-z0-9]{2,5}$/).optional(), logoUrl: imageUrlSchema, captainId: id.optional(), status: z.enum(['APPROVED', 'DISQUALIFIED', 'PENDING']).optional(), reason: z.string().max(500).optional() }),
     ({ id: tid, reason: r, ...patch }, c) => people.updateTeam(c.actor, tid, { ...patch, logoUrl: patch.logoUrl === undefined ? undefined : patch.logoUrl || null }, r)),
-  'team.roster': action('teams.manage', z.object({ teamId: id, add: z.object({ playerId: id, role: z.enum(['STARTER', 'SUBSTITUTE']) }).optional(), remove: z.object({ playerId: id, reason }).optional() }),
-    ({ teamId, ...op }, c) => people.rosterChange(c.actor, teamId, op)),
+  'team.roster': action('teams.manage', z.object({ teamId: id, add: z.object({ playerId: id, role: z.enum(['STARTER', 'SUBSTITUTE']) }).optional(), remove: z.object({ playerId: id, reason }).optional(),
+    _pid: id.optional(), _role: z.enum(['STARTER', 'SUBSTITUTE']).optional(), _remove: id.optional(), reason: z.string().max(500).optional() }),
+  ({ teamId, add, remove, _pid, _role, _remove, reason: r }, c) => people.rosterChange(c.actor, teamId, {
+    add: add ?? (_pid ? { playerId: _pid, role: _role ?? 'STARTER' } : undefined),
+    remove: remove ?? (_remove ? { playerId: _remove, reason: r || '' } : undefined),
+  })),
   'team.create_from_pool': action('teams.manage', z.object({ name: z.string().trim().min(2).max(32), tag: z.string().trim().regex(/^[A-Za-z0-9]{2,5}$/), logoUrl: imageUrlSchema, playerIds: z.array(id).min(1).max(10), captainId: id }),
     (input, c) => reg.createTeamFromPlayers(c.actor, input)),
   'team.invite': action('teams.manage', z.object({ teamId: id, playerId: id }), ({ teamId, playerId }, c) => reg.invitePlayer(c.actor, teamId, playerId)),
