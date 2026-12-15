@@ -68,7 +68,7 @@ export const payoutFor = (stake: number, odds: number) => Math.floor(stake * odd
 
 // Champion probabilities from a strength score per remaining team (softmax over strengths).
 export function championProbabilities(strengths: { teamId: string; strength: number }[]) {
-  const exps = strengths.map((s) => ({ teamId: s.teamId, e: Math.exp(2.2 * s.strength) }));
+  const exps = strengths.map((s) => ({ teamId: s.teamId, e: Math.exp(1.1 * s.strength) }));
   const total = exps.reduce((s, x) => s + x.e, 0) || 1;
   return exps.map((x) => ({ teamId: x.teamId, p: x.e / total }));
 }

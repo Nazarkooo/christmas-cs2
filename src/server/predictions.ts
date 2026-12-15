@@ -9,7 +9,8 @@ import { notify } from './notify';
 import { championProbabilities, mapWinProbability, payoutFor, seriesScoreDistribution, seriesWinProbability, teamStrength, toOdds, type TeamForm } from './odds';
 import { getSettings, type SiteSettings } from './settings';
 import { aggregatePlayers } from './stats/calc';
-import { loadTournamentData, mapRowsFor, type MatchFull, type TournamentData } from './tournament/data';
+import { loadTournamentData, mapRowsFor, playedFromMatches, type MatchFull, type TournamentData } from './tournament/data';
+import { swissStandings, roundRobinStandings } from './tournament/formats';
 import { postLedger } from './wallet';
 
 type Market = (typeof schema.predictionMarket.enumValues)[number];
@@ -98,8 +99,11 @@ export function marketsFor(data: TournamentData, forms: Map<string, TeamForm>, m
 
 export function championMarket(data: TournamentData, forms: Map<string, TeamForm>, s: SiteSettings) {
   const playoffStarted = data.matches.some((m) => m.stage?.type === 'PLAYOFF' && m.status !== 'UPCOMING' && m.status !== 'POSTPONED');
-  const eliminated = new Set<string>();
-  // Teams knocked out of playoffs or not qualified (once playoffs exist) cannot win.
+  // Teams eliminated in the group stage, knocked out, or not in the bracket (once it exists) cannot win.
+  const eliminated = new Set<string>([
+    ...(groupStandingsOf(data)?.rows.filter((r) => r.status === 'eliminated').map((r) => r.teamId) ?? []),
+    ...data.matches.filter((m) => m.stage?.type === 'PLAYOFF' && m.result).map((m) => (m.result!.winnerId === m.teamAId ? m.teamBId : m.teamAId)).filter(Boolean) as string[],
+  ]);
   const playoffTeams = new Set(data.matches.filter((m) => m.stage?.type === 'PLAYOFF').flatMap((m) => [m.teamAId, m.teamBId]).filter(Boolean) as string[]);
   const candidates = data.teams.filter((t) => t.status === 'APPROVED' && !eliminated.has(t.id) && (!playoffTeams.size || playoffTeams.has(t.id)));
   const probs = championProbabilities(candidates.map((t) => ({ teamId: t.id, strength: teamStrength(forms.get(t.id)!) })));
@@ -222,4 +226,15 @@ export async function adjustBalance(actor: Actor, userId: string, amount: number
     await notify(tx, userId, 'coins', `${amount > 0 ? '+' : ''}${amount} AppexCoins`, reason, '/coins');
     return row;
   });
+}
+
+// Group-stage standings without importing the engine (avoids a module cycle).
+function groupStandingsOf(data: TournamentData) {
+  const stage = data.stages.find((x) => x.type === 'SWISS' || x.type === 'ROUND_ROBIN');
+  if (!stage) return null;
+  const ms = data.matches.filter((m) => m.stageId === stage.id && m.status !== 'CANCELLED');
+  const teams = data.teams.filter((t) => t.status === 'APPROVED').map((t, i) => ({ id: t.id, seed: t.seed ?? 1000 + i }));
+  const st = data.tournament.settings;
+  if (stage.type === 'SWISS') return { rows: swissStandings(teams, playedFromMatches(ms), { rounds: st.swissRounds, winsToQualify: st.swissWinsToQualify, lossesToEliminate: st.swissLossesToEliminate, qualificationSlots: st.qualificationSlots }, 0) };
+  return { rows: roundRobinStandings(teams, playedFromMatches(ms)).map((r) => ({ ...r, status: 'active' as const })) };
 }

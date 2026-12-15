@@ -24,7 +24,7 @@ export function matchMarketDefs(L: League, m: MatchFull, t: Dict, mine: (typeof 
   const defs: MarketDef[] = [
     { key: `${m.id}:w`, title: t.predict.winner, market: 'MATCH_WINNER', matchId: m.id, open: mk.open, mine: my('MATCH_WINNER'), options: mk.winner.map((o) => ({ ...o, label: name(o.selection) })) },
   ];
-  if (mk.exactScore.length) defs.push({ key: `${m.id}:e`, title: t.predict.exact, market: 'EXACT_SCORE', matchId: m.id, open: mk.open, mine: my('EXACT_SCORE'), options: mk.exactScore.map((o) => ({ ...o, label: o.selection })) });
+  if (mk.exactScore.length) defs.push({ key: `${m.id}:e`, title: t.predict.exact, market: 'EXACT_SCORE', matchId: m.id, open: mk.open, mine: my('EXACT_SCORE'), options: mk.exactScore.map((o) => { const [a, b] = o.selection.split('-').map(Number); const tag = (id: string | null) => L.teamById.get(id ?? '')?.tag ?? '?'; return { ...o, label: a > b ? `${tag(m.teamAId)} ${a}-${b}` : `${tag(m.teamBId)} ${b}-${a}` }; }) });
   if (m.bo > 1) for (const mp of mk.maps) {
     defs.push({ key: `${m.id}:m${mp.mapOrder}`, title: format(t.predict.map, { n: mp.mapOrder }) + (mp.mapName ? ` (${mp.mapName})` : ''), market: 'MAP_WINNER', matchId: m.id, mapOrder: mp.mapOrder, open: mk.open, mine: my('MAP_WINNER', mp.mapOrder), options: mp.options.map((o) => ({ ...o, label: name(o.selection) })) });
   }
