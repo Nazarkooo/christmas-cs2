@@ -18,4 +18,9 @@ export async function sendMail(to: string, subject: string, text: string) {
   }
 }
 
-export const appUrl = () => (process.env.APP_URL || 'http://localhost:3000').replace(/\/$/, '');
+// Public site address for links. On Vercel the real production domain is provided automatically,
+// so a mistyped APP_URL cannot produce dead links.
+export const appUrl = () => {
+  const vercel = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+  return (vercel ? `https://${vercel}` : process.env.APP_URL || 'http://localhost:3000').replace(/\/$/, '');
+};
