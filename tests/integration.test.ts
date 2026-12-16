@@ -319,6 +319,11 @@ describe('groups format, draw and fun bets', () => {
     const after2 = await db.select().from(schema.matchProps).where(eq(schema.matchProps.matchId, m0.id));
     expect(after2.find((p) => p.key === 'zeus')!.result).toBe('YES');
     expect(after2.find((p) => p.key === 'molotov')!.result).toBe('NO');
+    // Safety net: weapon bets without data get refunded after the grace period.
+    const { voidStaleProps } = await import('@/server/props');
+    expect(await voidStaleProps(admin, -60_000)).toBeGreaterThan(0);
+    const leftover = await db.select().from(schema.matchProps).where(sql`${schema.matchProps.key} in ('knife','zeus','molotov') and ${schema.matchProps.result} is null`);
+    expect(leftover.filter((x) => data.matches.some((mm) => mm.id === x.matchId))).toHaveLength(0);
     // Match-winner settlement must not touch prop bets.
     const [settledBet] = await db.select().from(schema.predictions).where(eq(schema.predictions.id, bet.id));
     expect(settledBet.status).toBe('WON');

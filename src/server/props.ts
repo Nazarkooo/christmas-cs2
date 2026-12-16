@@ -1,5 +1,5 @@
 // Fun Yes/No markets per match, bookmaker style. Odds are fixed per market (admins can edit them).
-import { and, eq, isNull } from 'drizzle-orm';
+import { and, eq, inArray, isNull, lt } from 'drizzle-orm';
 import { db, schema, type Tx } from '@/db';
 import { audit, type Actor } from './audit';
 import { fail } from './errors';
@@ -88,5 +88,19 @@ export async function setMapEvents(actor: Actor, mapId: string, ev: { knifeKills
     await audit(tx, actor, 'match.map_events', 'match', map.matchId, { knifeKills: map.knifeKills, zeusKills: map.zeusKills, fireKills: map.fireKills }, ev);
     const [m] = await tx.select().from(schema.matches).where(eq(schema.matches.id, map.matchId));
     if (m.status === 'COMPLETED') await autoSettleProps(tx, actor, m.id);
+  });
+}
+
+/** Safety net: weapon-event bets with no data 24 h after the match is confirmed are refunded, so nothing hangs. */
+export async function voidStaleProps(actor: Actor, olderThanMs = 24 * 3600e3) {
+  const cutoff = new Date(Date.now() - olderThanMs);
+  return db.transaction(async (tx) => {
+    const done = await tx.select({ id: schema.matches.id }).from(schema.matches).where(and(eq(schema.matches.status, 'COMPLETED'), lt(schema.matches.completedAt, cutoff)));
+    if (!done.length) return 0;
+    const stale = await tx.select().from(schema.matchProps).where(and(inArray(schema.matchProps.matchId, done.map((d) => d.id)), isNull(schema.matchProps.result), inArray(schema.matchProps.key, ['knife', 'zeus', 'molotov'])));
+    for (const p of stale) { await autoSettleProps(tx, actor, p.matchId); }
+    const still = await tx.select().from(schema.matchProps).where(and(inArray(schema.matchProps.id, stale.map((p) => p.id).concat('')), isNull(schema.matchProps.result)));
+    for (const p of still) await settleProp(tx, actor, p, 'VOID');
+    return still.length;
   });
 }
