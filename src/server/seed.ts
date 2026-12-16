@@ -4,7 +4,7 @@ import { db, schema } from '@/db';
 import { PERMISSIONS, ROLES } from '@/lib/permissions';
 import { ACHIEVEMENTS } from './stats/achievements';
 import { DEFAULT_SETTINGS } from './tournament/current';
-import { saveSettings } from './settings';
+import { getSettings, saveSettings } from './settings';
 
 export const REWARD_CATALOGUE = [
   { slug: 'socks', nameEn: 'Appexoft Socks', nameUk: 'Шкарпетки Appexoft', descEn: 'Warm winter socks with the Appexoft pattern.', descUk: 'Теплі зимові шкарпетки з візерунком Appexoft.', price: 3000, category: 'MERCH', requiresApproval: false, sortOrder: 1 },
@@ -36,6 +36,8 @@ export async function seed(opts: { withRewards?: boolean } = {}) {
       await db.insert(schema.rewards).values({ imageUrl: `/rewards/${r.slug}.svg`, ...r }).onConflictDoNothing({ target: schema.rewards.slug });
     }
   }
+  // The league's monobank jar (public donation link, not a secret).
+  { const cur = await getSettings(db); if (!cur.prizePool.jarUrl) await saveSettings(db, { prizePool: { ...cur.prizePool, jarUrl: 'https://send.monobank.ua/jar/AUgb97SCEe' } }); }
   // Retired rewards stay in history but leave the shop.
   await db.update(schema.rewards).set({ active: false }).where(inArray(schema.rewards.slug, ['sticker-pack', 't-shirt', 'hoodie', 'mystery-box', 'company-bonus', 'golden-snowflake-badge', 'helper-scarf']));
   const [t] = await db.select().from(schema.tournaments).limit(1);
