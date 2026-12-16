@@ -46,7 +46,7 @@ export const league = cache(async () => {
   });
   const playerById = new Map(players.map((p) => [p.id, p]));
   const teamById = new Map(teams.map((t) => [t.id, t]));
-  return { tournament, settings, data, rows, aggs, awards, forms, standings, power, teams, players, playerById, teamById };
+  return { tournament, settings, data, rows, aggs, awards, forms, standings, power, teams, players, playerById, teamById, hideRosters };
 });
 export type League = NonNullable<Awaited<ReturnType<typeof league>>>;
 
@@ -112,7 +112,8 @@ export async function homeView() {
   if (!L) return null;
   const [{ circ }] = await db.select({ circ: sql<number>`coalesce(sum(balance),0)::int` }).from(schema.wallets);
   const [{ openPreds }] = await db.select({ openPreds: sql<number>`count(*)::int` }).from(schema.predictions).where(eq(schema.predictions.status, 'OPEN'));
-  const activity = L.settings.features.activityFeed ? await db.select().from(schema.activityEvents).orderBy(desc(schema.activityEvents.createdAt)).limit(10) : [];
+  // While rosters are hidden, the feed would reveal who registered, so visitors see it empty.
+  const activity = L.settings.features.activityFeed && !L.hideRosters ? await db.select().from(schema.activityEvents).orderBy(desc(schema.activityEvents.createdAt)).limit(10) : [];
   const christmas = await db.select().from(schema.rewards).where(and(eq(schema.rewards.active, true), eq(schema.rewards.christmasExclusive, true))).orderBy(schema.rewards.sortOrder).limit(3);
   const mvpAward = L.awards.find((a) => a.key === 'mvp');
   const mvp = mvpAward?.available ? { player: L.playerById.get(mvpAward.ranking[0].playerId) ?? null, agg: L.aggs.find((a) => a.playerId === mvpAward.ranking[0].playerId)! } : null;
