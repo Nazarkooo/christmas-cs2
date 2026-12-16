@@ -17,7 +17,7 @@ export default async function SettingsAdmin() {
       <PageHeader title={t.admin.settings} />
       <Panel className="p-5">
         <SectionTitle title={tr(lang, 'Prize pool (monobank jar)', 'Призовий фонд (банка monobank)')} sub={tr(lang, 'With MONOBANK_TOKEN in Vercel the total comes from the jar automatically; otherwise it is players marked "fee paid" × entry fee + extra.', 'Якщо у Vercel додано MONOBANK_TOKEN, сума береться з банки автоматично; інакше — гравці з позначкою «Внесок оплачено» × внесок + додатково.')} />
-        <SettingsForm action="settings.save" columns={3} initial={{ pp_enabled: s.prizePool.enabled, pp_jar: s.prizePool.jarUrl, pp_fee: s.prizePool.entryFee, pp_goal: s.prizePool.goal, pp_extra: s.prizePool.extra, pp_1: s.prizePool.split.first, pp_2: s.prizePool.split.second, pp_3: s.prizePool.split.third, pp_mvp: s.prizePool.split.mvp, pp_cjar: s.prizePool.charityJarUrl, pp_cname: s.prizePool.charityName }}
+        <SettingsForm action="settings.save" columns={3} initial={{ pp_enabled: s.prizePool.enabled, pp_jar: s.prizePool.jarUrl, pp_fee: s.prizePool.entryFee, pp_goal: s.prizePool.goal, pp_extra: s.prizePool.extra, pp_1: s.prizePool.split.first, pp_2: s.prizePool.split.second, pp_3: s.prizePool.split.third, pp_mvp: s.prizePool.split.mvp, pp_cjar: s.prizePool.charityJarUrl, pp_cname: s.prizePool.charityName, pp_cgoal: s.prizePool.charityGoal }}
           fields={[{ name: 'pp_enabled', label: tr(lang, 'Show prize pool on the site', 'Показувати призовий фонд на сайті'), type: 'checkbox', to: 'prizePool.enabled', cast: 'bool' },
             { name: 'pp_jar', label: tr(lang, 'Jar link (https://send.monobank.ua/jar/…)', 'Посилання на банку (https://send.monobank.ua/jar/…)'), to: 'prizePool.jarUrl' },
             { name: 'pp_fee', label: tr(lang, 'Entry fee per player, UAH', 'Внесок з гравця, ₴'), type: 'number', to: 'prizePool.entryFee', cast: 'number' },
@@ -28,7 +28,8 @@ export default async function SettingsAdmin() {
             { name: 'pp_3', label: tr(lang, '3rd place, %', '3 місце, %'), type: 'number', to: 'prizePool.split.third', cast: 'number' },
             { name: 'pp_mvp', label: 'MVP, %', type: 'number', to: 'prizePool.split.mvp', cast: 'number' },
             { name: 'pp_cjar', label: tr(lang, 'Charity jar link (spectators)', 'Банка для благодійності (глядачі)'), to: 'prizePool.charityJarUrl' },
-            { name: 'pp_cname', label: tr(lang, 'Charity name (shown on the site)', 'Назва благодійного збору (на сайті)'), to: 'prizePool.charityName' }]} />
+            { name: 'pp_cname', label: tr(lang, 'Charity name (shown on the site)', 'Назва благодійного збору (на сайті)'), to: 'prizePool.charityName' },
+            { name: 'pp_cgoal', label: tr(lang, 'Charity goal, UAH (0 = jar goal)', 'Ціль благодійності, ₴ (0 = ціль банки)'), type: 'number', to: 'prizePool.charityGoal', cast: 'number' }]} />
       </Panel>
       <Panel className="p-5">
         <SectionTitle title={tr(lang, 'Donations → AppexCoins', 'Внески → AppexCoins')} sub={tr(lang, 'Organisers enter each donation (Players / Spectators pages); coins are credited automatically.', 'Організатори вносять кожен донат (сторінки «Гравці» / «Глядачі»), коїни нараховуються автоматично.')} />

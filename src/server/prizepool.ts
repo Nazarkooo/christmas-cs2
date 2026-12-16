@@ -16,7 +16,7 @@ export type PrizePool = {
   enabled: boolean; jarUrl: string; entryFee: number; goal: number; collected: number; paidPlayers: number; maxPlayers: number;
   source: 'monobank' | 'manual'; updatedAt: string | null; shares: PrizeShare[];
   coinsPerUah: number; spectatorMin: number; spectatorsEnabled: boolean;
-  charity: { name: string; jarUrl: string; collected: number; donors: number; source: 'monobank' | 'manual' };
+  charity: { name: string; jarUrl: string; collected: number; goal: number; donors: number; source: 'monobank' | 'manual' };
 };
 
 const CACHE_KEY = 'monobank_jars_cache';
@@ -72,7 +72,7 @@ export async function getPrizePool(): Promise<PrizePool> {
   return { enabled: cfg.enabled, jarUrl: cfg.jarUrl, entryFee: cfg.entryFee, goal, collected, paidPlayers: n, maxPlayers,
     source: prizeJar ? 'monobank' : 'manual', updatedAt: all?.at ?? null, shares: splitPool(collected, goal, cfg.split),
     coinsPerUah: s.donations.coinsPerUah, spectatorMin: s.donations.spectatorMin, spectatorsEnabled: s.donations.spectatorsEnabled,
-    charity: { name: cfg.charityName, jarUrl: cfg.charityJarUrl, collected: charityJar ? charityJar.balance : totals.spectators.total, donors: totals.spectators.people, source: charityJar ? 'monobank' : 'manual' } };
+    charity: { name: cfg.charityName, jarUrl: cfg.charityJarUrl, collected: charityJar ? charityJar.balance : totals.spectators.total, goal: cfg.charityGoal || charityJar?.goal || 5000, donors: totals.spectators.people, source: charityJar ? 'monobank' : 'manual' } };
 }
 
 export async function setEntryFeePaid(actor: Actor, playerId: string, paid: boolean) {

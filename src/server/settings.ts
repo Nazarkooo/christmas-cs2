@@ -51,6 +51,7 @@ export const siteSettingsSchema = z.object({
     extra: z.number().int().min(0).max(10_000_000).default(0),  // sponsor money added on top (manual mode)
     charityJarUrl: z.string().trim().max(300).default(''),     // spectators' jar → charity
     charityName: z.string().trim().max(120).default('благодійний збір'),
+    charityGoal: z.number().int().min(0).max(10_000_000).default(0), // 0 = goal of the monobank jar, else 5 000
     split: z.object({ first: z.number().min(0).max(100).default(50), second: z.number().min(0).max(100).default(25), third: z.number().min(0).max(100).default(15), mvp: z.number().min(0).max(100).default(10) }).default({}),
   }).default({}),
   features: z.object({
