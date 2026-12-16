@@ -84,3 +84,74 @@ export function teamStrength(t: TeamForm) {
   const hours = t.avgHours ? Math.log(Math.max(100, t.avgHours) / 1500) * (t.played ? 0.3 : 0.8) : 0;
   return logit(smooth(t.wins, t.played)) * 0.8 + logit(formScore(t.recent)) * 0.4 + (t.avgRating != null ? (t.avgRating - 1) * 3 : 0) + hours;
 }
+
+// ---------- In-play (live) model ----------
+// CS2 maps: first to 13 rounds (MR12); at 12:12 overtime blocks of 6 rounds, first to 4 wins the block,
+// 3:3 starts a new block. r = probability that team A wins a single round.
+
+/** Rounds each side still needs to win the map from score a:b. */
+export function roundsToWin(a: number, b: number) {
+  if (a >= 12 && b >= 12) {
+    const k = Math.floor((Math.min(a, b) - 12) / 3);
+    const target = 16 + 3 * k;
+    return { a: Math.max(0, target - a), b: Math.max(0, target - b) };
+  }
+  return { a: Math.max(0, 13 - a), b: Math.max(0, 13 - b) };
+}
+
+function liveTables(r: number) {
+  // Overtime block (relative scores 0..4), with the 3:3 renewal solved by fixed-point iteration.
+  let F = 0.5;
+  let g: number[][] = [];
+  for (let it = 0; it < 60; it++) {
+    g = Array.from({ length: 5 }, () => Array(5).fill(0));
+    for (let x = 4; x >= 0; x--) for (let y = 4; y >= 0; y--) {
+      if (x === 4 && y < 4) g[x][y] = 1;
+      else if (y === 4 && x < 4) g[x][y] = 0;
+      else if (x === 4 && y === 4) g[x][y] = 0.5;
+      else if (x === 3 && y === 3) g[x][y] = F;
+      else g[x][y] = r * g[x + 1][y] + (1 - r) * g[x][y + 1];
+    }
+    const nf = g[0][0];
+    if (Math.abs(nf - F) < 1e-9) { F = nf; break; }
+    F = nf;
+  }
+  const h: number[][] = Array.from({ length: 14 }, () => Array(14).fill(0));
+  for (let a = 13; a >= 0; a--) for (let b = 13; b >= 0; b--) {
+    if (a === 13 && b < 13) h[a][b] = 1;
+    else if (b === 13) h[a][b] = 0;
+    else if (a === 12 && b === 12) h[a][b] = F;
+    else h[a][b] = r * h[a + 1][b] + (1 - r) * h[a][b + 1];
+  }
+  return { g, h };
+}
+
+/** Probability that A wins the map from the current score a:b with round-win probability r. */
+export function mapWinFromScore(a: number, b: number, r: number) {
+  const { g, h } = liveTables(r);
+  if (a >= 12 && b >= 12) {
+    const k = Math.floor((Math.min(a, b) - 12) / 3);
+    const x = Math.min(4, a - 12 - 3 * k), y = Math.min(4, b - 12 - 3 * k);
+    return g[x][y];
+  }
+  return h[Math.min(13, a)][Math.min(13, b)];
+}
+
+/** Round-win probability that reproduces a pre-match map-win probability p. */
+export function roundProbForMap(p: number) {
+  let lo = 0.02, hi = 0.98;
+  for (let i = 0; i < 40; i++) {
+    const mid = (lo + hi) / 2;
+    if (mapWinFromScore(0, 0, mid) < p) lo = mid; else hi = mid;
+  }
+  return (lo + hi) / 2;
+}
+
+/** Probability that A wins the series: maps already won, the live map (pCur) and later maps (pNext each). */
+export function seriesWinFromState(mapsA: number, mapsB: number, bo: number, pCur: number, pNext: number) {
+  const need = Math.floor(bo / 2) + 1;
+  const S = (x: number, y: number): number => (x >= need ? 1 : y >= need ? 0 : pNext * S(x + 1, y) + (1 - pNext) * S(x, y + 1));
+  if (mapsA >= need) return 1;
+  if (mapsB >= need) return 0;
+  return pCur * S(mapsA + 1, mapsB) + (1 - pCur) * S(mapsA, mapsB + 1);
+}

@@ -6,7 +6,8 @@ import { db, schema, type Tx } from '@/db';
 import { audit, type Actor } from './audit';
 import { fail, pgCode } from './errors';
 import { notify } from './notify';
-import { championProbabilities, mapWinProbability, payoutFor, seriesScoreDistribution, seriesWinProbability, teamStrength, toOdds, type TeamForm } from './odds';
+import { liveView, type LiveView } from './live-core';
+import { championProbabilities, mapWinFromScore, mapWinProbability, payoutFor, roundProbForMap, seriesWinFromState, seriesScoreDistribution, seriesWinProbability, teamStrength, toOdds, type TeamForm } from './odds';
 import { getSettings, type SiteSettings } from './settings';
 import { aggregatePlayers } from './stats/calc';
 import { loadTournamentData, mapRowsFor, playedFromMatches, type MatchFull, type TournamentData } from './tournament/data';
@@ -65,6 +66,9 @@ export function matchOpenForPredictions(m: Pick<MatchFull, 'status' | 'predictio
 
 export type MatchMarkets = {
   open: boolean;
+  live: LiveView | null;     // set while the match is in play
+  winnerOpen: boolean;
+  mapOpen: Record<number, boolean>;
   probA: number;
   winner: { selection: string; prob: number; odds: number }[];
   exactScore: { selection: string; prob: number; odds: number }[];
@@ -79,8 +83,9 @@ export function marketsFor(data: TournamentData, forms: Map<string, TeamForm>, m
   const w = s.oddsWeights, margin = s.oddsMargin;
   const p = mapWinProbability(A, B, w);
   const pSeries = match.bo > 1 ? seriesWinProbability(p, match.bo) : p;
+  const open = matchOpenForPredictions(match, s);
   const res: MatchMarkets = {
-    open: matchOpenForPredictions(match, s), probA: pSeries,
+    open, live: null, winnerOpen: open, mapOpen: {}, probA: pSeries,
     winner: [
       { selection: match.teamAId, prob: pSeries, odds: toOdds(pSeries, margin) },
       { selection: match.teamBId, prob: 1 - pSeries, odds: toOdds(1 - pSeries, margin) },
@@ -96,8 +101,42 @@ export function marketsFor(data: TournamentData, forms: Map<string, TeamForm>, m
       { selection: match.teamAId, prob: pm, odds: toOdds(pm, margin) },
       { selection: match.teamBId, prob: 1 - pm, odds: toOdds(1 - pm, margin) },
     ] });
+    res.mapOpen[i] = open;
   }
+  if (match.status === 'LIVE') applyLive(res, match, A, B, s);
   return res;
+}
+
+// In play: odds follow the live score. Only the match winner and map winners are offered; exact score and fun props stay closed.
+function applyLive(res: MatchMarkets, match: MatchFull, A: TeamForm, B: TeamForm, s: SiteSettings) {
+  const v = liveView(match, s);
+  res.live = v;
+  res.open = false;
+  res.winnerOpen = false;
+  for (const k of Object.keys(res.mapOpen)) res.mapOpen[+k] = false;
+  if (!v.active) return;
+  const w = s.oddsWeights, margin = s.oddsMargin;
+  const pPre = mapWinProbability(A, B, w, v.mapName ?? undefined);
+  const pCur = mapWinFromScore(v.a, v.b, roundProbForMap(pPre));
+  const pNext = mapWinProbability(A, B, w);
+  const pSeries = match.bo > 1 ? seriesWinFromState(v.mapsA, v.mapsB, match.bo, pCur, pNext) : pCur;
+  res.probA = pSeries;
+  res.winner = [
+    { selection: match.teamAId!, prob: pSeries, odds: toOdds(pSeries, margin) },
+    { selection: match.teamBId!, prob: 1 - pSeries, odds: toOdds(1 - pSeries, margin) },
+  ];
+  res.winnerOpen = v.matchOpen && v.reason === 'ok';
+  const gateOk = v.reason === 'ok';
+  for (const mp of res.maps) {
+    const idx = mp.mapOrder - 1;
+    if (idx === v.mapIndex) {
+      mp.options = [
+        { selection: match.teamAId!, prob: pCur, odds: toOdds(pCur, margin) },
+        { selection: match.teamBId!, prob: 1 - pCur, odds: toOdds(1 - pCur, margin) },
+      ];
+      res.mapOpen[mp.mapOrder] = gateOk && v.mapOpen;
+    } else res.mapOpen[mp.mapOrder] = idx > v.mapIndex && gateOk; // later maps: pre-match odds, open while the match is undecided
+  }
 }
 
 export function championMarket(data: TournamentData, forms: Map<string, TeamForm>, s: SiteSettings) {
@@ -117,19 +156,29 @@ export function championMarket(data: TournamentData, forms: Map<string, TeamForm
 export type PlaceInput = { matchId?: string | null; market: Market; mapOrder?: number; propId?: string | null; selection: string; stake: number; expectedOdds?: number };
 
 /** Current odds for one selection (shared by single predictions and express legs). */
-export function quoteSelection(data: TournamentData, forms: Map<string, TeamForm>, s: SiteSettings, input: Omit<PlaceInput, 'stake'>): { odds: number; mapOrder: number } {
+export function quoteSelection(data: TournamentData, forms: Map<string, TeamForm>, s: SiteSettings, input: Omit<PlaceInput, 'stake'>): { odds: number; mapOrder: number; live: boolean } {
   let mapOrder = 0;
   if (input.market === 'CHAMPION') {
     const cm = championMarket(data, forms, s);
     if (!cm.open) fail(400, 'market_closed');
     const opt = cm.options.find((o) => o.selection === input.selection);
     if (!opt) fail(400, 'invalid_selection');
-    return { odds: opt!.odds, mapOrder };
+    return { odds: opt!.odds, mapOrder, live: false };
   }
   const match = data.matches.find((m) => m.id === input.matchId);
   if (!match) fail(404, 'match_not_found');
   const mk = marketsFor(data, forms, match!, s);
-  if (!mk || !mk.open) fail(400, 'market_closed');
+  if (!mk) fail(400, 'market_closed');
+  if (mk!.live) {
+    // In play: match winner and map winners only, each with its own open flag.
+    let o;
+    if (input.market === 'MATCH_WINNER' && mk!.winnerOpen) o = mk!.winner.find((x) => x.selection === input.selection);
+    else if (input.market === 'MAP_WINNER' && mk!.mapOpen[input.mapOrder || 0]) o = mk!.maps.find((m) => m.mapOrder === input.mapOrder)?.options.find((x) => x.selection === input.selection);
+    else fail(400, mk!.live.reason === 'stale' ? 'live_stale' : 'market_closed');
+    if (!o) fail(400, 'invalid_selection');
+    return { odds: o!.odds, mapOrder: input.market === 'MAP_WINNER' ? input.mapOrder || 0 : 0, live: true };
+  }
+  if (!mk!.open) fail(400, 'market_closed');
   let opt;
   if (input.market === 'PROP') {
     const prop = mk!.props.find((p) => p.id === input.propId);
@@ -139,7 +188,7 @@ export function quoteSelection(data: TournamentData, forms: Map<string, TeamForm
   else if (input.market === 'EXACT_SCORE') opt = mk!.exactScore.find((o) => o.selection === input.selection);
   else { mapOrder = input.mapOrder || 0; opt = mk!.maps.find((m) => m.mapOrder === mapOrder)?.options.find((o) => o.selection === input.selection); }
   if (!opt) fail(400, 'invalid_selection');
-  return { odds: opt!.odds, mapOrder };
+  return { odds: opt!.odds, mapOrder, live: false };
 }
 
 export async function placePrediction(userId: string, tournamentId: string, input: PlaceInput) {
@@ -149,20 +198,21 @@ export async function placePrediction(userId: string, tournamentId: string, inpu
   if (!Number.isInteger(input.stake) || input.stake < s.minStake || input.stake > s.maxStake) fail(400, 'stake_limits', { min: s.minStake, max: s.maxStake });
   const data = await loadTournamentData(tournamentId);
   const forms = buildTeamForms(data);
-  const { odds, mapOrder } = quoteSelection(data, forms, s, input);
+  const { odds, mapOrder, live } = quoteSelection(data, forms, s, input);
   if (input.expectedOdds != null && Math.abs(input.expectedOdds - odds!) > 0.001) fail(409, 'odds_changed', { odds: odds!.toFixed(2) });
   const payout = payoutFor(input.stake, odds!);
   try {
     return await db.transaction(async (tx) => {
       if (input.matchId) {
         // Lock the match so a concurrent "start match" cannot slip between the check and the stake.
-        const r = await tx.execute(sql`select status, predictions_open, scheduled_at from matches where id = ${input.matchId} for update`);
-        const m = r.rows[0] as { status: string; predictions_open: boolean; scheduled_at: Date | null } | undefined;
-        if (!m || !['UPCOMING', 'POSTPONED'].includes(m.status) || !m.predictions_open || (m.scheduled_at && new Date(m.scheduled_at) <= new Date())) fail(400, 'market_closed');
+        const r = await tx.execute(sql`select status, predictions_open, scheduled_at, live from matches where id = ${input.matchId} for update`);
+        const m = r.rows[0] as { status: string; predictions_open: boolean; scheduled_at: Date | null; live: { updatedAt?: string } | null } | undefined;
+        if (live) { if (!m || m.status !== 'LIVE') fail(400, 'market_closed'); }
+        else if (!m || !['UPCOMING', 'POSTPONED'].includes(m.status) || !m.predictions_open || (m.scheduled_at && new Date(m.scheduled_at) <= new Date())) fail(400, 'market_closed');
       }
       const [pred] = await tx.insert(schema.predictions).values({
         userId, tournamentId, matchId: input.matchId || null, market: input.market, mapOrder, selection: input.selection, propId: input.market === 'PROP' ? input.propId ?? null : null,
-        odds: odds!.toFixed(2), stake: input.stake, potentialPayout: payout,
+        odds: odds!.toFixed(2), stake: input.stake, potentialPayout: payout, live,
       }).returning();
       const { tx: ledger } = await postLedger(tx, {
         userId, amount: -input.stake, category: 'PREDICTION_STAKE', reason: `Prediction stake (${input.market})`,

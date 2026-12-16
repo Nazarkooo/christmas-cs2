@@ -64,6 +64,13 @@
       "when": 1797421777879,
       "tag": "0008_telegram",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797423019033,
+      "tag": "0009_live_betting",
+      "breakpoints": true
     }
   ]
 }

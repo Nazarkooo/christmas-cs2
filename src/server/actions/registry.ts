@@ -10,6 +10,7 @@ import type { UserContext } from '../auth/core';
 import { fail } from '../errors';
 import * as people from '../people';
 import * as props from '../props';
+import * as live from '../live';
 import { placeExpress } from '../express';
 import { setEntryFeePaid } from '../prizepool';
 import { recordDonation } from '../donations';
@@ -121,6 +122,10 @@ export const adminActions = {
     stats: z.array(z.object({ playerId: id.nullable(), side: z.enum(['A', 'B']), nick: z.string().trim().min(1).max(40), ...statFields })).max(14),
     knifeKills: z.number().int().min(0).max(50).nullable().optional(), zeusKills: z.number().int().min(0).max(50).nullable().optional(), fireKills: z.number().int().min(0).max(80).nullable().optional() }),
   ({ matchId, ...input }, c) => ingest.addManualMap(c.actor, matchId, input as Parameters<typeof ingest.addManualMap>[2])),
+  'match.live': action('matches.results', z.object({ id, url: z.string().trim().max(300).nullable().optional().or(z.literal('').transform(() => null)), paused: z.boolean().optional() }),
+    async (i, c) => { await live.configureLive(c.actor, i.id, { url: i.url, paused: i.paused }); return { ok: true }; }),
+  'match.live_score': action('matches.results', z.object({ id, mapIndex: z.number().int().min(0).max(4), a: z.number().int().min(0).max(60), b: z.number().int().min(0).max(60), finished: z.boolean().default(false) }),
+    async (i, c) => { await live.setLiveScore(c.actor, i.id, i); return { ok: true }; }),
   'match.map_events': action('matches.results', z.object({ mapId: id, knifeKills: z.number().int().min(0).max(50).nullable(), zeusKills: z.number().int().min(0).max(50).nullable() }),
     ({ mapId, ...ev }, c) => props.setMapEvents(c.actor, mapId, ev)),
   'match.delete_map': action('matches.results', z.object({ mapId: id, reason }), ({ mapId, reason: r }, c) => ingest.deleteMap(c.actor, mapId, r)),

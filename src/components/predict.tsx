@@ -11,7 +11,7 @@ import { Button, cx } from './ui/basic';
 import { burstConfetti, Input, Modal } from './ui/interactive';
 
 export type Option = { selection: string; label: string; odds: number; prob: number };
-export type MarketDef = { key: string; title: string; market: 'MATCH_WINNER' | 'EXACT_SCORE' | 'MAP_WINNER' | 'CHAMPION' | 'PROP'; matchId: string | null; mapOrder?: number; propId?: string; matchLabel?: string; result?: string | null; options: Option[]; open: boolean; mine?: { selection: string; stake: number; odds: string; status: string } | null };
+export type MarketDef = { key: string; title: string; market: 'MATCH_WINNER' | 'EXACT_SCORE' | 'MAP_WINNER' | 'CHAMPION' | 'PROP'; matchId: string | null; mapOrder?: number; propId?: string; matchLabel?: string; result?: string | null; options: Option[]; open: boolean; live?: boolean; mine?: { selection: string; stake: number; odds: string; status: string } | null; earlier?: { selection: string; stake: number; odds: string; status: string } | null };
 
 export function Markets({ markets, balance, limits, compact }: { markets: MarketDef[]; balance: number | null; limits: { min: number; max: number }; compact?: boolean }) {
   const { t, f, lang } = useI18n();
@@ -38,7 +38,7 @@ export function Markets({ markets, balance, limits, compact }: { markets: Market
       {markets.map((m) => (
         <div key={m.key} className="tile p-3">
           <div className="mb-2 flex items-center justify-between gap-2 text-xs text-mute">
-            <span>{m.title}</span>{m.result === 'VOID' ? <span>{t.predict.void}</span> : !m.open && !m.result && <span className="inline-flex items-center gap-1"><Lock className="size-3" />{t.predict.closed}</span>}
+            <span className="flex items-center gap-1.5">{m.live && <span className="rounded bg-loss/20 px-1.5 py-px text-[10px] font-bold text-loss">LIVE</span>}{m.title}</span>{m.result === 'VOID' ? <span>{t.predict.void}</span> : !m.open && !m.result && <span className="inline-flex items-center gap-1"><Lock className="size-3" />{t.predict.closed}</span>}
           </div>
           <div className={cx('grid gap-1.5', m.options.length > 2 ? 'grid-cols-2 sm:grid-cols-3' : 'grid-cols-2')}>
             {m.options.map((o) => {
@@ -54,12 +54,13 @@ export function Markets({ markets, balance, limits, compact }: { markets: Market
               );
             })}
           </div>
+          {m.earlier && <p className="mt-2 text-xs text-faint">{t.predict.prematch}: <span className="nums">{m.options.find((o) => o.selection === m.earlier!.selection)?.label ?? ''} · {fmtNum(m.earlier.stake, lang)} APC @ {Number(m.earlier.odds).toFixed(2)}</span></p>}
           {m.mine && <p className="mt-2 text-xs text-mute">{t.predict.yourPick}: <span className="nums text-snow">{fmtNum(m.mine.stake, lang)} APC @ {Number(m.mine.odds).toFixed(2)}</span> · {(t.status as Record<string, string>)[m.mine.status]}</p>}
         </div>
       ))}
       <Modal open={!!pick} onClose={() => setPick(null)} title={t.predict.confirmTitle}
         footer={<><Button variant="quiet" onClick={() => setPick(null)}>{t.common.cancel}</Button>
-          {pick && pick.m.matchId && pick.m.market !== 'CHAMPION' && <Button variant="ghost" onClick={() => {
+          {pick && pick.m.matchId && pick.m.market !== 'CHAMPION' && !pick.m.live && <Button variant="ghost" onClick={() => {
             const r = slip.add({ key: `${pick.m.key}:${pick.o.selection}`, matchId: pick.m.matchId!, market: pick.m.market as 'MATCH_WINNER', mapOrder: pick.m.mapOrder, propId: pick.m.propId, selection: pick.o.selection, odds: pick.o.odds, title: `${pick.m.matchLabel ?? ''} · ${pick.m.title}`, pick: pick.o.label });
             toast(r === 'full' ? 'error' : 'ok', r === 'added' ? t.express.added : r === 'replaced' ? t.express.replaced : t.express.full); setPick(null);
           }}><Layers className="size-4" />{t.express.add}</Button>}<Button variant="gold" disabled={busy || stake < limits.min || stake > limits.max || (balance ?? 0) < stake} onClick={place}><Coins className="size-4" />{t.predict.place}</Button></>}>
@@ -78,7 +79,7 @@ export function Markets({ markets, balance, limits, compact }: { markets: Market
               <div className="tile p-3"><dt className="text-xs text-mute">{t.predict.payout}</dt><dd className="nums text-lg text-gold">{fmtNum(payout, lang)} APC</dd></div>
               <div className="tile p-3"><dt className="text-xs text-mute">{t.predict.profit}</dt><dd className="nums text-lg text-win">+{fmtNum(Math.max(0, payout - stake), lang)} APC</dd></div>
             </dl>
-            <p className="text-xs text-mute">{f(t.predict.confirmText, { stake, pick: pick.o.label, odds: pick.o.odds.toFixed(2), payout })} {t.predict.locks}.</p>
+            <p className="text-xs text-mute">{f(t.predict.confirmText, { stake, pick: pick.o.label, odds: pick.o.odds.toFixed(2), payout })} {pick.m.live ? t.predict.liveLocks : t.predict.locks}.</p>
           </div>
         )}
       </Modal>

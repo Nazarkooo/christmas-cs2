@@ -1,3 +1,6 @@
+import { liveView } from '@/server/live-core';
+import { relayToken } from '@/server/live';
+import { RelayBookmark } from '@/components/admin/relay-bookmark';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { desc, eq } from 'drizzle-orm';
@@ -30,6 +33,7 @@ export default async function MatchAdmin({ params }: { params: Promise<{ id: str
   const logs = await db.select().from(schema.syncLogs).where(eq(schema.syncLogs.matchId, m.id)).orderBy(desc(schema.syncLogs.createdAt)).limit(10);
   const closed = m.status === 'COMPLETED' || m.status === 'CANCELLED';
   const canManage = user.permissions.has('tournament.manage'), canStats = user.permissions.has('stats.manage');
+  const relay = !closed && m.teamAId && m.teamBId && user.permissions.has('matches.results') ? await relayToken(m.id) : null;
   const allTeams = L.teams.filter((x) => x.status === 'APPROVED').map((x) => ({ value: x.id, label: x.name }));
   return (
     <div className="space-y-6">
@@ -52,6 +56,51 @@ export default async function MatchAdmin({ params }: { params: Promise<{ id: str
             ]} />
         </Panel>
       )}
+
+      {!closed && user.permissions.has('matches.results') && m.teamAId && m.teamBId && (() => {
+        const lv = liveView(m, L.settings);
+        const cur = lv.active ? { i: lv.mapIndex, a: lv.a, b: lv.b } : { i: 0, a: 0, b: 0 };
+        const score = (a: number, b: number, finished = false) => ({ id: m.id, mapIndex: cur.i, a: Math.max(0, a), b: Math.max(0, b), finished });
+        const reasonText: Record<string, string> = { ok: lv.mapOpen ? tr(lang, 'Live bets open', 'Лайв-ставки відкриті') : tr(lang, 'Map bets closed (2 rounds left)', 'Ставки на карту закриті (2 раунди до кінця)'), decisive: tr(lang, 'Winner bets closed until level', 'Ставки на переможця закриті до зрівняння'), paused: tr(lang, 'Paused by organisers', 'Призупинено організаторами'), stale: tr(lang, 'No fresh FastCup score — bets paused', 'Немає свіжого рахунку з FastCup — ставки на паузі'), over: tr(lang, 'Match decided', 'Матч вирішено'), disabled: tr(lang, 'Live betting is off in settings', 'Лайв-ставки вимкнені в налаштуваннях'), none: tr(lang, 'Not live yet', 'Ще не наживо') };
+        return (
+          <Panel className={cx('p-5', m.status === 'LIVE' && 'border-loss/40')}>
+            <SectionTitle title={tr(lang, 'Live betting', 'Лайв-ставки')} sub={tr(lang, 'Odds follow the live score; bets close when a team needs 2 rounds and reopen when the score is level or in overtime. If no score arrives for 45 s, live bets pause by themselves.', 'Коефіцієнти змінюються за рахунком; ставки закриваються, коли команді лишається 2 раунди, і відкриваються при рівному рахунку чи в овертаймі. Якщо рахунок не надходить 45 с — лайв-ставки самі стають на паузу.')} />
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="nums display text-3xl font-bold">{cur.a}<span className="mx-1 text-faint">:</span>{cur.b}</span>
+              <div className="min-w-0 flex-1 text-sm">
+                <p className="text-snow">{tA?.tag ?? 'A'} – {tB?.tag ?? 'B'}{m.bo > 1 ? ` · ${tr(lang, 'map', 'карта')} ${cur.i + 1} · ${tr(lang, 'series', 'серія')} ${lv.mapsA}:${lv.mapsB}` : ''}</p>
+                <p className={cx('text-xs', lv.reason === 'ok' && lv.mapOpen ? 'text-win' : 'text-gold')}>{reasonText[lv.reason]}{m.live?.source ? ` · ${m.live.source === 'FASTCUP' ? 'FastCup' : tr(lang, 'manual', 'вручну')}` : ''}{m.live?.fetchedAt ? ` · ${tr(lang, 'read', 'зчитано')} ${fmtDate(new Date(m.live.fetchedAt), lang, { hour: '2-digit', minute: '2-digit', second: '2-digit' })}` : ''}</p>
+                {m.live?.error && <p className="text-xs text-loss">FastCup: {m.live.error}</p>}
+              </div>
+            </div>
+            {relay && (
+              <div className="mt-4 rounded-[12px] border border-gold/25 bg-gold/[0.04] p-4">
+                <p className="mb-2 text-sm font-semibold text-snow">{tr(lang, 'Automatic score from FastCup', 'Автоматичний рахунок з FastCup')}</p>
+                <ol className="mb-3 list-decimal space-y-1 pl-5 text-xs text-mute">
+                  <li>{tr(lang, 'Drag the gold button to your bookmarks bar (once per match).', 'Перетягніть золоту кнопку на панель закладок (один раз для цього матчу).')}</li>
+                  <li>{tr(lang, 'Open the match page on fastcup.net and click the bookmark.', 'Відкрийте сторінку матчу на fastcup.net і натисніть цю закладку.')}</li>
+                  <li>{tr(lang, 'Keep that tab open until the match ends: a small “Appexoft Live” box shows what is being sent.', 'Не закривайте цю вкладку до кінця матчу: у кутку буде віконце «Appexoft Live» з рахунком, що передається.')}</li>
+                </ol>
+                <RelayBookmark matchId={m.id} token={relay} label={`Appexoft Live · ${tA?.tag ?? 'A'}–${tB?.tag ?? 'B'}`} copyLabel={tr(lang, 'Copy code (for the console)', 'Скопіювати код (для консолі)')} copied={tr(lang, 'Copied', 'Скопійовано')} />
+              </div>
+            )}
+            <div className="mt-4 flex flex-wrap gap-2">
+              <AdminAction action="match.live" payload={{ id: m.id }} variant="ghost" label={m.live?.url ? tr(lang, 'FastCup link for viewers', 'Посилання FastCup для глядачів') : tr(lang, 'Add FastCup link for viewers', 'Додати посилання FastCup для глядачів')}
+                fields={[{ name: 'url', label: tr(lang, 'FastCup match link', 'Посилання на матч FastCup'), type: 'url', hint: 'https://fastcup.net/cs2/matches/…' }]} initial={{ url: m.live?.url ?? '' }} done="Saved" />
+              <AdminAction action="match.live" payload={{ id: m.id, paused: !m.live?.paused }} variant={m.live?.paused ? 'gold' : 'ghost'} label={m.live?.paused ? tr(lang, 'Resume live bets', 'Відновити лайв-ставки') : tr(lang, 'Pause live bets', 'Призупинити лайв-ставки')} done="Saved" />
+            </div>
+            <p className="mt-4 mb-2 text-xs text-mute">{tr(lang, 'Manual score (if the relay is not running):', 'Рахунок вручну (якщо закладка-транслятор не запущена):')}</p>
+            <div className="flex flex-wrap gap-2">
+              <AdminAction action="match.live_score" payload={score(cur.a + 1, cur.b)} label={`+1 ${tA?.tag ?? 'A'}`} />
+              <AdminAction action="match.live_score" payload={score(cur.a, cur.b + 1)} label={`+1 ${tB?.tag ?? 'B'}`} />
+              <AdminAction action="match.live_score" payload={score(cur.a - 1, cur.b)} variant="quiet" label={`−1 ${tA?.tag ?? 'A'}`} />
+              <AdminAction action="match.live_score" payload={score(cur.a, cur.b - 1)} variant="quiet" label={`−1 ${tB?.tag ?? 'B'}`} />
+              {m.bo > 1 && <AdminAction action="match.live_score" payload={score(cur.a, cur.b, true)} disabled={cur.a === cur.b} label={tr(lang, 'Map finished', 'Карта завершена')} confirm={tr(lang, `Finish map ${cur.i + 1} at ${cur.a}:${cur.b}?`, `Завершити карту ${cur.i + 1} з рахунком ${cur.a}:${cur.b}?`)} />}
+            </div>
+            <p className="mt-3 text-xs text-faint">{tr(lang, 'Final results and payouts still come from the map import / result confirmation below.', 'Остаточний результат і виплати — як і раніше, через імпорт карт / підтвердження результату нижче.')}</p>
+          </Panel>
+        );
+      })()}
 
       <Panel className="p-5">
         <SectionTitle title={tr(lang, 'Maps & results', 'Мапи й результат')} sub={`${tr(lang, 'Series', 'Серія')} ${sum.mapsA}:${sum.mapsB} · ${tr(lang, 'needs', 'потрібно')} ${mapsToWin(m.bo)} ${tr(lang, 'map wins', 'виграних мап')}`} />

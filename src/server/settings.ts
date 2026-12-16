@@ -14,6 +14,13 @@ export const siteSettingsSchema = z.object({
   maxStake: z.number().int().min(1).default(1000),
   oddsMargin: z.number().min(0).max(0.3).default(0.06),
   predictionsPaused: z.boolean().default(false),
+  // In-play betting: odds follow the live score; markets close when a side needs <= closeAt rounds (unless tied).
+  liveBetting: z.object({
+    enabled: z.boolean().default(true),
+    pollSeconds: z.number().int().min(3).max(120).default(8),   // how often viewers' pages check the score
+    staleSeconds: z.number().int().min(20).max(600).default(45), // no relay update for this long → live bets pause
+    closeAt: z.number().int().min(1).max(6).default(2),
+  }).default({}),
   oddsWeights: z.object({
     winRate: z.number().min(0).max(5).default(1),
     form: z.number().min(0).max(5).default(0.8),

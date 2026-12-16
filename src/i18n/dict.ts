@@ -49,6 +49,7 @@ export const en = {
   teams: { title: 'Teams', empty: 'No approved teams yet. Be the first to register a roster.', roster: 'Roster', captain: 'Captain', sub: 'Substitute', record: 'Record', avgRating: 'Avg rating', matches: 'Matches', invite: 'Invite free agent', invited: 'Invitation sent', pending: 'Awaiting approval' },
   players: { title: 'Players', empty: 'No players yet.', freeAgent: 'Free agent', steam: 'Steam profile', level: 'Level', rank: 'Tournament rank', noTeam: 'No team', achievements: 'Achievements', recent: 'Recent matches', compare: 'Compare' },
   matches: {
+    live: { title: 'Live', map: 'Map {n}', watch: 'Watch on FastCup', updated: 'Updated {s}s ago', open: 'Live bets are open', locked: 'Map bets closed: a team needs 2 rounds', decisive: 'Match winner closed until the score is level', paused: 'Organisers paused live bets', stale: 'No fresh score from FastCup — bets paused', over: 'Match decided', disabled: 'Live bets are off' },
     title: 'Matches', empty: 'No matches yet.', filterAll: 'All', scoreboard: 'Scoreboard', timeline: 'Round timeline', mapBreakdown: 'Maps',
     mvp: 'Match MVP', predictions: 'Predictions', comparison: 'Team comparison', format: 'Best of', lobby: 'Join lobby', noStats: 'Statistics appear after the map is imported.',
     halves: 'Halves', firstHalf: '1st half', secondHalf: '2nd half', overtime: 'OT', ct: 'CT', t: 'T', pistol: 'Pistol rounds', winProb: 'Win probability',
@@ -90,7 +91,7 @@ export const en = {
   predict: {
     winner: 'Match winner', exact: 'Exact score', map: 'Map {n} winner', champion: 'Champion', stake: 'Stake', odds: 'Odds', payout: 'Potential payout', profit: 'Potential profit',
     place: 'Place prediction', placed: 'Prediction placed', confirmTitle: 'Confirm prediction', confirmText: 'You stake {stake} APC on {pick} at {odds}. If it wins you receive {payout} APC.',
-    locks: 'Locks at match start', props: 'Fun bets', yes: 'Yes', no: 'No', void: 'Refunded', limits: 'Stake {min}–{max} APC', yourPick: 'Your pick', closed: 'Closed', oddsChanged: 'Odds changed to {odds}. Review and confirm again.',
+    locks: 'Locks at match start', props: 'Fun bets', yes: 'Yes', no: 'No', void: 'Refunded', limits: 'Stake {min}–{max} APC', yourPick: 'Your pick', closed: 'Closed', prematch: 'Pre-match bet', liveLocks: 'Live odds follow the score. Bets close when a team needs 2 rounds to win the map and reopen if the score is levelled or the map goes to overtime', oddsChanged: 'Odds changed to {odds}. Review and confirm again.',
   },
   rewards: {
     title: 'Appexoft Rewards', lead: 'Trade AppexCoins for Appexoft merch and perks. Big items need organiser approval.', redeem: 'Redeem', redeemed: 'Redeemed',
@@ -146,7 +147,7 @@ export const en = {
     insufficient_balance: 'Not enough AppexCoins.', invalid_amount: 'Enter a whole, non-zero amount.', wallet_not_found: 'This user has no wallet.',
     predictions_disabled: 'Predictions are turned off.', predictions_paused: 'Predictions are paused by the organisers.', stake_limits: 'Stake must be between {min} and {max} APC.',
     market_closed: 'Predictions for this market are closed.', invalid_selection: 'This option is not available.', odds_changed: 'Odds changed to {odds}. Review and confirm again.',
-    duplicate_prediction: 'You already have a prediction on this market.', spectators_disabled: 'Spectator sign-up is closed.', discord_invalid: 'Enter a Discord username (letters, digits, dots, underscores).', telegram_invalid: 'Enter a Telegram @username (5–32 letters, digits or _).', express_same_match: 'An express can hold only one event from each match.', express_legs: 'An express needs {min}–{max} events from different matches.', match_not_found: 'Match not found.', rewards_disabled: 'The rewards shop is closed.',
+    live_stale: 'The FastCup score is out of date — live bets are paused for now.', duplicate_prediction: 'You already have a prediction on this market.', spectators_disabled: 'Spectator sign-up is closed.', discord_invalid: 'Enter a Discord username (letters, digits, dots, underscores).', telegram_invalid: 'Enter a Telegram @username (5–32 letters, digits or _).', express_same_match: 'An express can hold only one event from each match.', express_legs: 'An express needs {min}–{max} events from different matches.', match_not_found: 'Match not found.', rewards_disabled: 'The rewards shop is closed.',
     reward_not_found: 'Reward not found.', reward_requirements: 'You do not meet the requirements yet.', out_of_stock: 'Out of stock.', invalid_transition: 'Cannot change status from {from} to {to}.',
     already_started: 'The tournament has already started.', not_enough_teams: 'At least two approved teams are needed.', team_roster_incomplete: '{team} does not have a full roster.',
     odd_team_count: 'Swiss needs an even number of teams.', no_active_swiss: 'There is no active Swiss stage.', round_not_finished: 'Confirm every match of the current round first.',
@@ -224,6 +225,7 @@ export const uk: DeepPartialStrings<Dict> = {
   teams: { title: 'Команди', empty: 'Схвалених команд поки немає. Зареєструйте склад першими.', roster: 'Склад', captain: 'Капітан', sub: 'Запасний', record: 'Баланс', avgRating: 'Сер. рейтинг', matches: 'Матчі', invite: 'Запросити вільного гравця', invited: 'Запрошення надіслано', pending: 'Очікує схвалення' },
   players: { title: 'Гравці', empty: 'Гравців поки немає.', freeAgent: 'Вільний гравець', steam: 'Профіль Steam', level: 'Рівень', rank: 'Місце в рейтингу', noTeam: 'Без команди', achievements: 'Досягнення', recent: 'Останні матчі', compare: 'Порівняти' },
   matches: {
+    live: { title: 'Наживо', map: 'Карта {n}', watch: 'Дивитись на FastCup', updated: 'Оновлено {s} с тому', open: 'Лайв-ставки відкриті', locked: 'Ставки на карту закриті: команді лишилось 2 раунди', decisive: 'Ставки на переможця закриті до зрівняння рахунку', paused: 'Організатори призупинили лайв-ставки', stale: 'Немає свіжого рахунку з FastCup — ставки на паузі', over: 'Матч вирішено', disabled: 'Лайв-ставки вимкнені' },
     title: 'Матчі', empty: 'Матчів поки немає.', filterAll: 'Усі', scoreboard: 'Скорборд', timeline: 'Хронологія раундів', mapBreakdown: 'Мапи',
     mvp: 'MVP матчу', predictions: 'Прогнози', comparison: 'Порівняння команд', format: 'Best of', lobby: 'Увійти в лобі', noStats: 'Статистика з’явиться після імпорту мапи.',
     halves: 'Тайми', firstHalf: '1-й тайм', secondHalf: '2-й тайм', overtime: 'ОТ', ct: 'CT', t: 'T', pistol: 'Пістолетні раунди', winProb: 'Шанс на перемогу',
@@ -265,7 +267,7 @@ export const uk: DeepPartialStrings<Dict> = {
   predict: {
     winner: 'Переможець матчу', exact: 'Точний рахунок', map: 'Переможець мапи {n}', champion: 'Чемпіон', stake: 'Ставка', odds: 'Коефіцієнт', payout: 'Можлива виплата', profit: 'Можливий прибуток',
     place: 'Зробити прогноз', placed: 'Прогноз прийнято', confirmTitle: 'Підтвердіть прогноз', confirmText: 'Ви ставите {stake} APC на «{pick}» з коефіцієнтом {odds}. Якщо прогноз зіграє, отримаєте {payout} APC.',
-    locks: 'Закривається на старті матчу', props: 'Фан-ставки', yes: 'Так', no: 'Ні', void: 'Повернено', limits: 'Ставка {min}–{max} APC', yourPick: 'Ваш вибір', closed: 'Закрито', oddsChanged: 'Коефіцієнт змінився на {odds}. Перевірте й підтвердіть ще раз.',
+    locks: 'Закривається на старті матчу', props: 'Фан-ставки', yes: 'Так', no: 'Ні', void: 'Повернено', limits: 'Ставка {min}–{max} APC', yourPick: 'Ваш вибір', closed: 'Закрито', prematch: 'Ставка до матчу', liveLocks: 'Коефіцієнти в лайві змінюються за рахунком. Ставки закриваються, коли команді лишається 2 раунди до перемоги на карті, і відкриваються знову, якщо рахунок зрівнявся або почався овертайм', oddsChanged: 'Коефіцієнт змінився на {odds}. Перевірте й підтвердіть ще раз.',
   },
   rewards: {
     title: 'Appexoft Rewards', lead: 'Обмінюйте AppexCoins на мерч і бонуси Appexoft. Дорогі нагороди потребують схвалення організаторів.', redeem: 'Обміняти', redeemed: 'Обміняно',
@@ -321,7 +323,7 @@ export const uk: DeepPartialStrings<Dict> = {
     insufficient_balance: 'Не вистачає AppexCoins.', invalid_amount: 'Введіть ціле ненульове число.', wallet_not_found: 'У користувача немає гаманця.',
     predictions_disabled: 'Прогнози вимкнено.', predictions_paused: 'Організатори призупинили прогнози.', stake_limits: 'Ставка має бути від {min} до {max} APC.',
     market_closed: 'Прогнози на цей ринок закрито.', invalid_selection: 'Цей варіант недоступний.', odds_changed: 'Коефіцієнт змінився на {odds}. Перевірте й підтвердіть ще раз.',
-    duplicate_prediction: 'У вас уже є прогноз на цей ринок.', spectators_disabled: 'Реєстрацію глядачів закрито.', discord_invalid: 'Вкажіть нікнейм у Discord (латиниця, цифри, крапки, підкреслення).', telegram_invalid: 'Вкажіть нікнейм у Telegram: @username (5–32 латинські літери, цифри або _).', express_same_match: 'В експресі може бути лише одна подія з кожного матчу.', express_legs: 'В експресі має бути {min}–{max} подій з різних матчів.', match_not_found: 'Матч не знайдено.', rewards_disabled: 'Магазин нагород закрито.',
+    live_stale: 'Рахунок з FastCup застарів — лайв-ставки тимчасово на паузі.', duplicate_prediction: 'У вас уже є прогноз на цей ринок.', spectators_disabled: 'Реєстрацію глядачів закрито.', discord_invalid: 'Вкажіть нікнейм у Discord (латиниця, цифри, крапки, підкреслення).', telegram_invalid: 'Вкажіть нікнейм у Telegram: @username (5–32 латинські літери, цифри або _).', express_same_match: 'В експресі може бути лише одна подія з кожного матчу.', express_legs: 'В експресі має бути {min}–{max} подій з різних матчів.', match_not_found: 'Матч не знайдено.', rewards_disabled: 'Магазин нагород закрито.',
     reward_not_found: 'Нагороду не знайдено.', reward_requirements: 'Ви ще не виконали умови.', out_of_stock: 'Немає в наявності.', invalid_transition: 'Не можна змінити статус з {from} на {to}.',
     already_started: 'Турнір уже стартував.', not_enough_teams: 'Потрібно щонайменше дві схвалені команди.', team_roster_incomplete: 'У команди {team} неповний склад.',
     odd_team_count: 'Для швейцарки потрібна парна кількість команд.', no_active_swiss: 'Немає активного швейцарського етапу.', round_not_finished: 'Спершу підтвердьте всі матчі поточного раунду.',

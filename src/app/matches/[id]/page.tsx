@@ -4,6 +4,8 @@ import { Crown, ExternalLink } from 'lucide-react';
 import { matchTitle, StatusBadge } from '@/components/league';
 import { MatchMaps, type MapView, type ScoreRow } from '@/components/match-maps';
 import { Markets } from '@/components/predict';
+import { LiveBoard } from '@/components/live-board';
+import { liveView } from '@/server/live-core';
 import { Avatar, Badge, buttonClass, cx, Panel, SectionTitle, TeamLogo } from '@/components/ui/basic';
 import { getDict } from '@/i18n/server';
 import { fmtDate, fmtNum } from '@/lib/format';
@@ -61,6 +63,8 @@ export default async function MatchPage({ params }: { params: Promise<{ id: stri
   const fA = m.teamAId ? L.forms.get(m.teamAId) : null, fB = m.teamBId ? L.forms.get(m.teamBId) : null;
   const title = matchTitle({ ...m, stageType: m.stage?.type }, t);
   const done = m.status === 'COMPLETED' || m.status === 'LIVE';
+  const lv = m.status === 'LIVE' ? liveView(m, L.settings) : null;
+  const liveStamp = lv ? [m.status, m.mapsA, m.mapsB, lv.mapIndex, lv.a, lv.b, lv.reason, lv.mapOpen, lv.matchOpen].join('|') : '';
 
   return (
     <div className="space-y-6">
@@ -81,6 +85,7 @@ export default async function MatchPage({ params }: { params: Promise<{ id: stri
           </div>
         </div>
         {m.maps.length > 0 && <div className="mt-6 flex flex-wrap justify-center gap-2">{m.maps.map((mp) => <Badge key={mp.id} tone="frost">{mp.mapName} <span className="nums">{mp.scoreA}:{mp.scoreB}</span></Badge>)}</div>}
+        {lv && <LiveBoard matchId={m.id} initial={lv} stamp={liveStamp} fetchedAt={m.live?.fetchedAt ?? null} bo={m.bo} tagA={card.teamA?.tag ?? card.teamA?.name ?? 'A'} tagB={card.teamB?.tag ?? card.teamB?.name ?? 'B'} pollMs={L.settings.liveBetting.pollSeconds * 1000} />}
         {m.lobbyUrl && m.status !== 'COMPLETED' && user && <div className="mt-6 text-center"><a href={m.lobbyUrl} target="_blank" rel="noreferrer" className={buttonClass('ghost', 'sm')}>{t.matches.lobby}<ExternalLink className="size-3.5" /></a></div>}
       </Panel>
 

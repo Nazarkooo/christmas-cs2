@@ -271,6 +271,7 @@ export const matches = pgTable('matches', {
   isFinal: boolean('is_final').notNull().default(false),
   isThirdPlace: boolean('is_third_place').notNull().default(false),
   lobbyUrl: text('lobby_url'),
+  live: jsonb('live').$type<LiveState>(),                     // in-play score (FastCup poll or admin) for live betting
   notes: text('notes'),
   createdAt: created(),
   updatedAt: updated(),
@@ -412,6 +413,18 @@ export const transactions = pgTable('appex_coin_transactions', {
   createdAt: created(),
 }, (t) => [index('tx_wallet_idx').on(t.walletId, t.createdAt), check('tx_amount_non_zero', sql`${t.amount} <> 0`)]);
 
+// Live score of a match in play. maps[i] = rounds of map i+1 from team A's / team B's point of view.
+export type LiveState = {
+  url: string | null;                 // FastCup match link that is polled
+  maps: { a: number; b: number; finished: boolean; name?: string | null }[];
+  source: 'FASTCUP' | 'ADMIN';
+  paused?: boolean;                   // organisers can stop live bets at any time
+  updatedAt: string;                  // last time the score changed or was confirmed
+  fetchedAt?: string | null;          // last successful FastCup read
+  pollingAt?: string | null;          // last poll attempt (throttle)
+  error?: string | null;
+};
+
 export const predictions = pgTable('predictions', {
   id: id(),
   userId: text('user_id').notNull().references(() => users.id),
@@ -424,11 +437,13 @@ export const predictions = pgTable('predictions', {
   odds: numeric('odds', { precision: 6, scale: 2 }).notNull(),
   stake: integer('stake').notNull(),
   potentialPayout: integer('potential_payout').notNull(),
+  live: boolean('live').notNull().default(false),             // placed while the match was in play
   status: predictionStatus('status').notNull().default('OPEN'),
   stakeTransactionId: text('stake_transaction_id').references(() => transactions.id),
   createdAt: created(),
 }, (t) => [
-  uniqueIndex('one_prediction_per_market_v2').on(t.userId, t.tournamentId, sql`coalesce(${t.matchId}, '')`, t.market, t.mapOrder, sql`coalesce(${t.propId}, '')`),
+  // One pre-match and one live prediction per market.
+  uniqueIndex('one_prediction_per_market_v3').on(t.userId, t.tournamentId, sql`coalesce(${t.matchId}, '')`, t.market, t.mapOrder, sql`coalesce(${t.propId}, '')`, t.live),
   index('pred_match_idx').on(t.matchId),
   check('pred_stake_positive', sql`${t.stake} > 0`),
 ]);

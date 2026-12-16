@@ -176,6 +176,46 @@ describe('tournament, predictions and settlement', () => {
     await expect(preds.placePrediction(users[5].id, tid, { matchId: matchIds[1], market: 'MATCH_WINNER', selection: teamIds[1], stake: 50 })).rejects.toMatchObject({ code: 'market_closed' });
   });
 
+  it('takes live bets on the live score, closes at 2 rounds to win and reopens when level', async () => {
+    const tid = (await t()).id;
+    const live = await import('@/server/live');
+    const { mapLocked } = await import('@/server/live-core');
+    expect([mapLocked(10, 8, 2), mapLocked(11, 9, 2), mapLocked(11, 11, 2), mapLocked(12, 11, 2), mapLocked(12, 12, 2), mapLocked(13, 12, 2), mapLocked(14, 12, 2), mapLocked(14, 14, 2)])
+      .toEqual([false, true, false, true, false, false, true, false]);
+    const users = await db.select().from(schema.users).where(sql`email like 'p%@appexoft.com'`).orderBy(schema.users.username);
+    const u = users[5].id;
+    const [m] = await db.select().from(schema.matches).where(eq(schema.matches.id, matchIds[1]));
+    const quote = async () => { const data = await loadTournamentData(tid); return preds.marketsFor(data, preds.buildTeamForms(data), data.matches.find((x) => x.id === m.id)!, await readSettings())!; };
+    await live.setLiveScore(admin, m.id, { mapIndex: 0, a: 0, b: 0, finished: false });
+    const start = await quote();
+    await live.setLiveScore(admin, m.id, { mapIndex: 0, a: 8, b: 2, finished: false });
+    const ahead = await quote();
+    expect(ahead.live?.reason).toBe('ok');
+    expect(ahead.winnerOpen).toBe(true);
+    expect(ahead.winner[0].odds).toBeLessThan(start.winner[0].odds); // A leads 8:2 → A is shorter
+    const bet = await preds.placePrediction(u, tid, { matchId: m.id, market: 'MATCH_WINNER', selection: m.teamBId!, stake: 50, expectedOdds: ahead.winner[1].odds });
+    expect(bet.live).toBe(true);
+    await live.setLiveScore(admin, m.id, { mapIndex: 0, a: 11, b: 9, finished: false });
+    await expect(preds.placePrediction(users[6].id, tid, { matchId: m.id, market: 'MATCH_WINNER', selection: m.teamAId!, stake: 50 })).rejects.toMatchObject({ code: 'market_closed' });
+    await live.setLiveScore(admin, m.id, { mapIndex: 0, a: 11, b: 11, finished: false });
+    expect((await quote()).winnerOpen).toBe(true);
+    await live.configureLive(admin, m.id, { paused: true });
+    expect((await quote()).winnerOpen).toBe(false);
+    await live.configureLive(admin, m.id, { paused: false });
+    // FastCup relay: wrong token refused; sides recognised by nickname (FastCup's left side is our team B here).
+    const nicks = async (teamId: string) => (await db.select({ n: schema.playerProfiles.nickname }).from(schema.teamMembers).innerJoin(schema.playerProfiles, eq(schema.playerProfiles.id, schema.teamMembers.playerId)).where(eq(schema.teamMembers.teamId, teamId))).map((r) => ({ nick: r.n, profileId: null }));
+    const payload = { url: 'https://fastcup.net/cs2/matches/123', tiles: [{ name: 'Mirage', left: 9, right: 4, live: true }], big: { left: 9, right: 4 }, status: '1-а мапа, Друга половина', left: await nicks(m.teamBId!), right: await nicks(m.teamAId!) };
+    await expect(live.acceptRelay(m.id, 'x'.repeat(32), payload)).rejects.toMatchObject({ code: 'forbidden' });
+    const relayed = await live.acceptRelay(m.id, await live.relayToken(m.id), payload);
+    expect(relayed).toMatchObject({ ok: true, flipped: true });
+    const after = await quote();
+    expect([after.live?.a, after.live?.b, after.live?.source]).toEqual([4, 9, 'FASTCUP']);
+    expect(live.mapsFromRelay({ ...payload, tiles: [{ name: 'Mirage', left: 13, right: 7, live: false }, { name: 'Dust II', left: null, right: null, live: false }] }, 3)).toEqual([{ top: 13, bot: 7, finished: true, name: 'Mirage' }]);
+    expect(live.mapsFromRelay({ ...payload, tiles: [{ name: 'Mirage', left: 8, right: 7, live: false }] }, 3)[0].finished).toBe(false); // paused mid-map
+    // Exact score and fun props stay closed in play.
+    await expect(preds.placePrediction(u, tid, { matchId: m.id, market: 'EXACT_SCORE', selection: '1-0', stake: 50 })).rejects.toMatchObject({ code: 'market_closed' });
+  });
+
   it('confirms results, settles predictions and progresses Swiss → playoffs → champion', async () => {
     const tid = (await t()).id;
     const data = await loadTournamentData(tid);
