@@ -10,8 +10,8 @@ import { burstConfetti } from './ui/interactive';
 import { cx } from './ui/basic';
 
 const T = {
-  uk: { label: 'Призовий фонд', of: 'ціль', progress: 'Заряд', people: 'Внески', fee: 'Вхід {fee} ₴ з гравця — усе йде в банку', live: 'наживо з банки monobank', donate: 'Зробити внесок {fee} ₴', full: 'Повний заряд', first: '1 місце', second: '2 місце', third: '3 місце', mvp: 'MVP турніру', beer: '+ ящик пива «Різдвяне»', atGoal: 'при повній банці {v} ₴', over: 'зібрано', auto: 'оновлюється автоматично', coinsTitle: 'Внесок = AppexCoins', coinsLead: 'Кожна гривня — це {rate} AppexCoins для прогнозів, експресів і магазину нагород. Більше коїнів — більше шансів забрати нагороду і більше права на помилку: одна невдала ставка не обнулить баланс.', pTitle: 'Гравцям', pLead: 'Внесок від {min} ₴ — у призовий фонд. Задонатиш більше — виросте призовий і твій баланс.', fTitle: 'Глядачам', fLead: 'Не граєш, але хочеш вболівати й ставити? Від {min} ₴ на благодійність — і ти в грі.', charity: 'Глядачі зібрали на «{name}»', donors: 'донорів: {n}', charityTitle: 'Шкала добра', charityLead: 'Усі донати глядачів — на «{name}». Кожна гривня — і на добру справу, і 2 AppexCoins тобі.', charityDonate: 'Задонатити від {min} ₴', charityOf: 'з', charityLive: 'наживо з банки глядачів', fanCta: 'Стати глядачем', noteTitle: 'Важливо:', note: 'у коментарі до донату обов’язково вкажіть своє прізвище та ім’я — так ми зрозуміємо, хто зробив внесок.' },
-  en: { label: 'Prize pool', of: 'goal', progress: 'Charge', people: 'Entries', fee: 'Entry {fee} UAH per player — all of it goes to the jar', live: 'live from the monobank jar', donate: 'Pay the {fee} UAH entry', full: 'Fully charged', first: '1st place', second: '2nd place', third: '3rd place', mvp: 'Tournament MVP', beer: '+ a crate of Christmas beer', atGoal: 'with a full jar {v} UAH', over: 'collected', auto: 'updates automatically', coinsTitle: 'Donation = AppexCoins', coinsLead: 'Every hryvnia becomes {rate} AppexCoins for predictions, express bets and the rewards shop. More coins — better odds of winning a reward and more room for mistakes: one bad bet won’t wipe you out.', pTitle: 'Players', pLead: 'Entry from {min} UAH goes to the prize pool. Donate more — a bigger prize pool and a bigger balance.', fTitle: 'Spectators', fLead: 'Not playing but want to cheer and bet? From {min} UAH to charity and you’re in.', charity: 'Spectators raised for “{name}”', donors: 'donors: {n}', charityTitle: 'Charity meter', charityLead: 'All spectators’ donations go to “{name}”. Every hryvnia does good and gives you 2 AppexCoins.', charityDonate: 'Donate from {min} UAH', charityOf: 'of', charityLive: 'live from the spectators’ jar', fanCta: 'Become a spectator', noteTitle: 'Important:', note: 'put your last and first name in the donation comment so we know who paid the entry fee.' },
+  uk: { label: 'Призовий фонд', of: 'ціль', progress: 'Заряд', people: 'Внески', fee: 'Вхід {fee} ₴ з гравця — усе йде в банку', live: 'наживо з банки monobank', donate: 'Зробити внесок {fee} ₴', full: 'Повний заряд', first: '1 місце', second: '2 місце', third: '3 місце', mvp: 'MVP турніру', beer: '+ ящик пива «Різдвяне»', atGoal: 'при повній банці {v} ₴', over: 'зібрано', auto: 'оновлюється автоматично', coinsTitle: 'Внесок = AppexCoins', coinsLead: 'Кожна гривня — це {rate} AppexCoins для прогнозів, експресів і магазину нагород. Більше коїнів — більше шансів забрати нагороду і більше права на помилку: одна невдала ставка не обнулить баланс.', pTitle: 'Гравцям', pLead: 'Внесок від {min} ₴ — у призовий фонд. Задонатиш більше — виросте призовий і твій баланс.', fTitle: 'Глядачам', fLead: 'Не граєш, але хочеш вболівати й ставити? Від {min} ₴ — і ти в грі.', charity: 'Глядачі зібрали на «{name}»', donors: 'донорів: {n}', charityTitle: 'Шкала добра', charityLead: 'Усі донати глядачів — на «{name}».', charityDonate: 'Задонатити від {min} ₴', charityOf: 'з', charityLive: 'наживо з банки глядачів', fanCta: 'Зареєструватися глядачем', noteTitle: 'Важливо:', note: 'у коментарі до донату обов’язково вкажіть своє прізвище та ім’я — так ми зрозуміємо, хто зробив внесок.' },
+  en: { label: 'Prize pool', of: 'goal', progress: 'Charge', people: 'Entries', fee: 'Entry {fee} UAH per player — all of it goes to the jar', live: 'live from the monobank jar', donate: 'Pay the {fee} UAH entry', full: 'Fully charged', first: '1st place', second: '2nd place', third: '3rd place', mvp: 'Tournament MVP', beer: '+ a crate of Christmas beer', atGoal: 'with a full jar {v} UAH', over: 'collected', auto: 'updates automatically', coinsTitle: 'Donation = AppexCoins', coinsLead: 'Every hryvnia becomes {rate} AppexCoins for predictions, express bets and the rewards shop. More coins — better odds of winning a reward and more room for mistakes: one bad bet won’t wipe you out.', pTitle: 'Players', pLead: 'Entry from {min} UAH goes to the prize pool. Donate more — a bigger prize pool and a bigger balance.', fTitle: 'Spectators', fLead: 'Not playing but want to cheer and bet? From {min} UAH to charity and you’re in.', charity: 'Spectators raised for “{name}”', donors: 'donors: {n}', charityTitle: 'Charity meter', charityLead: 'All spectators’ donations go to “{name}”.', charityDonate: 'Donate from {min} UAH', charityOf: 'of', charityLive: 'live from the spectators’ jar', fanCta: 'Become a spectator', noteTitle: 'Important:', note: 'put your last and first name in the donation comment so we know who paid the entry fee.' },
 };
 const fill = (s: string, v: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k) => String(v[k] ?? ''));
 const AWARD = { first: { c: '#E6C88F', tone: 'gold' }, second: { c: '#cfd6e6', tone: 'silver' }, third: { c: '#A66AFF', tone: 'violet' }, mvp: { c: '#C9E5FF', tone: 'ice' } } as const;
@@ -177,9 +177,11 @@ export function PowerCell({ initial, lang, className }: { initial: PrizePool; la
         {pool.source === 'monobank' ? t.live : t.auto}
       </p>
 
-      <div className="pc-note relative mt-5 flex items-start gap-3 px-4 py-3.5 sm:items-center sm:px-5" role="note">
-        <MessageSquareText className="mt-0.5 size-5 flex-none text-gold sm:mt-0" aria-hidden />
-        <p className="text-sm leading-snug text-snow sm:text-[15px]"><b className="font-bold text-gold">{t.noteTitle}</b> {t.note}</p>
+      <div className="relative mt-5 flex flex-col gap-3 lg:flex-row lg:items-stretch">
+        <div className="pc-note flex flex-1 items-start gap-3 px-4 py-3.5 sm:items-center sm:px-5" role="note">
+          <MessageSquareText className="mt-0.5 size-5 flex-none text-gold sm:mt-0" aria-hidden />
+          <p className="text-sm leading-snug text-snow sm:text-[15px]"><b className="font-bold text-gold">{t.noteTitle}</b> {t.note}</p>
+        </div>
       </div>
 
       {/* distribution */}
@@ -194,65 +196,66 @@ export function PowerCell({ initial, lang, className }: { initial: PrizePool; la
           </li>); })}
       </ul>
 
-      {/* coins explainer: players vs spectators */}
+      {/* how to join: one card per audience, each with its own action */}
       <div className="relative mt-8 border-t border-frost/10 pt-6">
         <p className="pc-kicker">{t.coinsTitle}</p>
         <p className="mt-2 max-w-[75ch] text-sm leading-relaxed text-snow/90">{fill(t.coinsLead, { rate: pool.coinsPerUah })}</p>
-        <div className="mt-5 grid gap-6 md:grid-cols-2">
-          <div className="flex gap-4">
-            <Swords className="mt-1 size-6 flex-none text-violet" aria-hidden />
-            <div className="min-w-0">
-              <p className="display text-lg font-semibold text-snow">{t.pTitle}</p>
-              <p className="mt-1 text-sm text-mute">{fill(t.pLead, { min: pool.entryFee })}</p>
-              <p className="nums mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">{[pool.entryFee, pool.entryFee * 2, pool.entryFee * 3].map((u) => <span key={u}><b className="text-gold">{fmtNum(u, lang)} ₴</b> → <b className="text-snow">{fmtNum(Math.floor(u * pool.coinsPerUah), lang)}</b> APC</span>)}</p>
+        <div className={cx('mt-5 grid gap-4', pool.spectatorsEnabled && 'md:grid-cols-2')}>
+          <div className="flex flex-col rounded-[14px] border border-gold/25 bg-gold/[0.04] p-5">
+            <p className="display flex items-center gap-2.5 text-lg font-semibold text-snow"><Swords className="size-5 text-gold" aria-hidden />{t.pTitle}</p>
+            <p className="mt-1.5 text-sm text-mute">{fill(t.pLead, { min: pool.entryFee })}</p>
+            <Rates list={[pool.entryFee, pool.entryFee * 2, pool.entryFee * 3]} rate={pool.coinsPerUah} lang={lang} />
+            <div className="mt-auto pt-5">
+              {pool.jarUrl && <a href={pool.jarUrl} target="_blank" rel="noreferrer" className="pc-donate inline-flex h-11 items-center gap-2 px-5 text-sm font-bold text-night"><Zap className="size-4" aria-hidden />{fill(t.donate, { fee: pool.entryFee })}</a>}
             </div>
           </div>
           {pool.spectatorsEnabled && (
-            <div className="flex gap-4">
-              <Eye className="mt-1 size-6 flex-none text-frost" aria-hidden />
-              <div className="min-w-0">
-                <p className="display text-lg font-semibold text-snow">{t.fTitle}</p>
-                <p className="mt-1 text-sm text-mute">{fill(t.fLead, { min: pool.spectatorMin })}</p>
-                <p className="nums mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">{[pool.spectatorMin, pool.spectatorMin * 2, pool.spectatorMin * 4].map((u) => <span key={u}><b className="text-gold">{fmtNum(u, lang)} ₴</b> → <b className="text-snow">{fmtNum(Math.floor(u * pool.coinsPerUah), lang)}</b> APC</span>)}</p>
-                <Link href="/register" className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-frost hover:text-snow">{t.fanCta}</Link>
+            <div className="flex flex-col rounded-[14px] border border-win/25 bg-win/[0.04] p-5">
+              <p className="display flex items-center gap-2.5 text-lg font-semibold text-snow"><Eye className="size-5 text-win" aria-hidden />{t.fTitle}</p>
+              <p className="mt-1.5 text-sm text-mute">{fill(t.fLead, { min: pool.spectatorMin })} {fill(t.charityLead, { name: pool.charity.name })}</p>
+              <Rates list={[pool.spectatorMin, pool.spectatorMin * 2, pool.spectatorMin * 4]} rate={pool.coinsPerUah} lang={lang} />
+              <CharityMeter c={pool.charity} lang={lang} t={t} />
+              <div className="mt-auto flex flex-wrap items-center gap-x-5 gap-y-3 pt-5">
+                {pool.charity.jarUrl && <a href={pool.charity.jarUrl} target="_blank" rel="noreferrer" className="pc-charity-btn inline-flex h-11 items-center gap-2 px-5 text-sm font-bold text-night"><HeartHandshake className="size-4" aria-hidden />{fill(t.charityDonate, { min: pool.spectatorMin })}</a>}
+                <Link href="/register" className="text-sm font-semibold text-frost underline-offset-4 hover:text-snow hover:underline">{t.fanCta}</Link>
               </div>
             </div>
           )}
         </div>
       </div>
-
-      {pool.spectatorsEnabled && <CharityMeter c={pool.charity} lang={lang} t={t} fanMin={pool.spectatorMin} />}
-
-      {pool.jarUrl && (
-        <a href={pool.jarUrl} target="_blank" rel="noreferrer" className="pc-donate relative mt-8 inline-flex h-12 items-center gap-2 px-6 text-sm font-bold text-night">
-          <Zap className="size-4" />{fill(t.donate, { fee: pool.entryFee })}
-        </a>
-      )}
     </section>
   );
 }
 
-function CharityMeter({ c, lang, t, fanMin }: { c: PrizePool['charity']; lang: 'uk' | 'en'; t: (typeof T)['uk']; fanMin: number }) {
+function Rates({ list, rate, lang }: { list: number[]; rate: number; lang: 'uk' | 'en' }) {
+  return (
+    <ul className="nums mt-4 grid grid-cols-3 gap-2 text-center text-sm">
+      {list.map((u) => (
+        <li key={u} className="rounded-[10px] bg-night/60 px-2 py-2.5 ring-1 ring-frost/10">
+          <p className="font-semibold text-gold">{fmtNum(u, lang)} ₴</p>
+          <p className="mt-0.5 text-xs text-mute">{fmtNum(Math.floor(u * rate), lang)} APC</p>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function CharityMeter({ c, lang, t }: { c: PrizePool['charity']; lang: 'uk' | 'en'; t: (typeof T)['uk'] }) {
   const money = useTween(c.collected);
   const pct = c.goal ? Math.min(100, (c.collected / c.goal) * 100) : 0;
   return (
-    <div className="pc-charity relative mt-8 p-5 sm:p-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="min-w-0">
-          <p className="pc-kicker flex items-center gap-2 !text-win"><HeartHandshake className="size-4" aria-hidden />{t.charityTitle}</p>
-          <p className="mt-1.5 max-w-[60ch] text-sm text-mute">{fill(t.charityLead, { name: c.name })}</p>
-        </div>
-        <p className="nums text-right"><span className="display text-3xl font-bold text-snow sm:text-4xl">{fmtNum(Math.round(money), lang)}</span><span className="ml-1 text-lg text-win">₴</span><span className="ml-2 text-sm text-mute">{t.charityOf} {fmtNum(c.goal, lang)} ₴</span></p>
+    <div className="mt-5">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <p className="flex items-center gap-2 text-sm font-semibold text-win"><HeartHandshake className="size-4" aria-hidden />{t.charityTitle}</p>
+        <p className="nums text-sm"><b className="text-lg text-snow">{fmtNum(Math.round(money), lang)} ₴</b><span className="text-mute"> {t.charityOf} {fmtNum(c.goal, lang)} ₴</span></p>
       </div>
-      <div className="pc-charity-track mt-4" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pct)} aria-label={t.charityTitle}>
+      <div className="pc-charity-track mt-2" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pct)} aria-label={t.charityTitle}>
         <div className="pc-charity-fill" style={{ width: `${Math.max(pct, c.collected ? 2 : 0)}%` }}><span className="pc-charity-glint" /></div>
-        {[25, 50, 75].map((x) => <i key={x} className="pc-charity-tick" style={{ left: `${x}%` }} aria-hidden />)}
       </div>
-      <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-mute">
+      <p className="mt-1.5 flex flex-wrap justify-between gap-2 text-xs text-mute">
         <span className="flex items-center gap-2"><span className={cx('size-1.5 rounded-full', c.source === 'monobank' ? 'bg-win shadow-[0_0_8px_#5ee6a8]' : 'bg-violet')} />{c.source === 'monobank' ? t.charityLive : t.auto}{c.donors > 0 && <> · {fill(t.donors, { n: c.donors })}</>}</span>
         <span className="nums">{Math.round(pct)}%</span>
-      </div>
-      {c.jarUrl && <a href={c.jarUrl} target="_blank" rel="noreferrer" className="pc-charity-btn mt-5 inline-flex h-11 items-center gap-2 px-5 text-sm font-bold text-night"><HeartHandshake className="size-4" />{fill(t.charityDonate, { min: fanMin })}</a>}
+      </p>
     </div>
   );
 }
