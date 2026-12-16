@@ -7,6 +7,8 @@ import { db, schema } from '@/db';
 import { getDict } from '@/i18n/server';
 import { fmtDate, fmtNum } from '@/lib/format';
 import { getCurrentUser } from '@/server/auth/current';
+import { getSettings } from '@/server/settings';
+import { notFound } from 'next/navigation';
 import { eligibility } from '@/server/rewards';
 import { ACHIEVEMENTS } from '@/server/stats/achievements';
 import { userEconomy } from '@/server/views';
@@ -16,6 +18,8 @@ export const metadata: Metadata = { title: 'Rewards' };
 export default async function RewardsPage() {
   const { t, f, lang } = await getDict();
   const user = await getCurrentUser();
+  // Hidden shop: visitors get a 404, organisers can still preview it.
+  if (!(await getSettings()).features.rewards && !(user && user.permissions.size > 0)) notFound();
   const rewards = await db.select().from(schema.rewards).where(eq(schema.rewards.active, true)).orderBy(asc(schema.rewards.sortOrder), asc(schema.rewards.price));
   const eco = user ? await userEconomy(user.id) : null;
   const balance = eco?.wallet?.balance ?? null;

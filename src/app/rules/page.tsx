@@ -10,7 +10,7 @@ import { getCurrentTournament } from '@/server/tournament/current';
 
 export const metadata: Metadata = { title: 'Регламент' };
 
-const SECTIONS = [
+const ALL_SECTIONS = [
   ['who', 'Учасники'], ['signup', 'Реєстрація'], ['format', 'Формат'], ['matches', 'Матчі'], ['growth', 'Більше команд'],
   ['prize', 'Призовий фонд'], ['fans', 'Глядачі'], ['coins', 'AppexCoins'], ['bets', 'Прогнози'], ['props', 'Фан-ставки'],
   ['express', 'Експреси'], ['rewards', 'Нагороди'], ['fair', 'Чесна гра'],
@@ -44,6 +44,8 @@ const Fact = ({ k, v, gold }: { k: string; v: ReactNode; gold?: boolean }) => (
 
 export default async function RulesPage() {
   const [s, t] = await Promise.all([getSettings(), getCurrentTournament()]);
+  const shop = s.features.rewards;
+  const SECTIONS = ALL_SECTIONS.filter(([id]) => shop || id !== 'rewards');
   const ts = t?.settings;
   const n = (v: number) => fmtNum(v, 'uk');
   const rate = s.donations.coinsPerUah;
@@ -94,7 +96,7 @@ export default async function RulesPage() {
           <div className="grid gap-3 md:grid-cols-3">
             {[[User, 'Соло', `Реєструєшся сам. Потрапляєш у пул вільних гравців, і організатори збирають збалансовані склади за годинами та статистикою.`],
               [Users, 'Команда', `Капітан реєструє всіх ${teamSize} гравців одразу: ім’я, нік у CS2, Steam і Discord кожного.`],
-              [Eye, 'Глядач', `Не граєш, але вболіваєш: акаунт для прогнозів і магазину нагород. Внесок від ${n(fan)} ₴ іде на благодійність.`]].map(([Icon, title, text]) => {
+              [Eye, 'Глядач', `Не граєш, але вболіваєш: ${shop ? 'акаунт для прогнозів і магазину нагород' : 'акаунт для прогнозів і ставок'}. Внесок від ${n(fan)} ₴ іде на благодійність.`]].map(([Icon, title, text]) => {
               const I = Icon as typeof User;
               return (
                 <div key={title as string} className="tile p-4">
@@ -195,7 +197,7 @@ export default async function RulesPage() {
 
         <Section id="fans" n={7} icon={<HeartHandshake className="size-6 text-win" />} title="Глядачі та благодійність" lead="Вболівати можна не лише в лобі.">
           <List>
-            <Item>Глядач реєструється на сайті й одразу отримує акаунт: робить прогнози, збирає експреси, обмінює коїни на нагороди.</Item>
+            <Item>Глядач реєструється на сайті й одразу отримує акаунт: робить прогнози, збирає експреси{shop ? ', обмінює коїни на нагороди' : ''}.</Item>
             <Item>Внесок глядача — <b>від {n(fan)} ₴</b>. <b>Усі кошти глядачів ідуть на благодійність</b> («{s.prizePool.charityName}») і не потрапляють у призовий фонд.</Item>
             <Item>Скільки глядачі зібрали на благодійність — видно на головній сторінці.</Item>
           </List>
@@ -214,7 +216,7 @@ export default async function RulesPage() {
           </div>
           <List>
             <Item>Коїни нараховуються автоматично, щойно організатори підтвердять донат.</Item>
-            <Item>AppexCoins — внутрішня валюта турніру. Їх <b>не можна вивести чи обміняти на гроші</b>, лише на нагороди в магазині.</Item>
+            <Item>AppexCoins — внутрішня валюта турніру. Їх <b>не можна вивести чи обміняти на гроші</b>{shop ? ', лише на нагороди в магазині' : ''}.</Item>
           </List>
         </Section>
 
@@ -254,15 +256,15 @@ export default async function RulesPage() {
           </div>
         </Section>
 
-        <Section id="rewards" n={12} icon={<Gift className="size-6 text-gold" />} title="Нагороди">
+        {shop && <Section id="rewards" n={12} icon={<Gift className="size-6 text-gold" />} title="Нагороди">
           <List>
             <Item>Коїни обмінюються на мерч Appexoft, пляшку «Різдвяного» та +1 вихідний.</Item>
             <Item><b>Кожен обмін підтверджують організатори.</b> Якщо обмін відхилено — коїни повертаються.</Item>
             <Item>Алкогольні нагороди — лише для повнолітніх.</Item>
           </List>
-        </Section>
+        </Section>}
 
-        <Section id="fair" n={13} icon={<ShieldCheck className="size-6 text-win" />} title="Чесна гра">
+        <Section id="fair" n={shop ? 13 : 12} icon={<ShieldCheck className="size-6 text-win" />} title="Чесна гра">
           <List>
             <Item>Грає зареєстрований гравець зі свого акаунта.</Item>
             <Item>Читерство, гра чужим акаунтом або зловживання багами — дискваліфікація команди.</Item>

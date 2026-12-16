@@ -268,6 +268,9 @@ describe('tournament, predictions and settlement', () => {
 
 describe('rewards', () => {
   it('redeems atomically, respects balance and stock, refunds on rejection', async () => {
+    // The shop ships hidden; it is switched on for this check.
+    expect((await readSettings()).features.rewards).toBe(false);
+    await saveSettings(db, { features: { ...(await readSettings()).features, rewards: true } });
     const users = await db.select().from(schema.users).where(sql`email like 'p%@appexoft.com'`).orderBy(schema.users.username);
     const u = users[10].id;
     const [socks] = await db.select().from(schema.rewards).where(eq(schema.rewards.slug, 'socks'));
