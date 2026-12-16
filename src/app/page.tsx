@@ -6,10 +6,12 @@ import { AnimatedNumber, Countdown } from '@/components/ui/interactive';
 import { getDict } from '@/i18n/server';
 import { fmtDate, fmtNum } from '@/lib/format';
 import { homeView, matchCard } from '@/server/views';
+import { getPrizePool } from '@/server/prizepool';
+import { PrizePoolCard } from '@/components/prize-pool';
 
 export default async function Home() {
   const { t, f, lang } = await getDict();
-  const v = await homeView();
+  const [v, pool] = await Promise.all([homeView(), getPrizePool()]);
   if (!v) return <Panel className="mt-10"><EmptyState icon={<Snowflake className="size-8" />} title={t.tournament.noStages} /></Panel>;
   const { L, counters, countdown, featured } = v;
   const status = L.tournament.status;
@@ -58,6 +60,8 @@ export default async function Home() {
           </dl>
         </Panel>
       </section>
+
+      <PrizePoolCard pool={pool} lang={lang} />
 
       {/* Live numbers strip */}
       <Panel className="grid grid-cols-2 divide-frost/[0.07] sm:grid-cols-3 lg:grid-cols-6 lg:divide-x">

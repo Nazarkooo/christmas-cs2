@@ -137,6 +137,8 @@ export const playerProfiles = pgTable('player_profiles', {
   fastcupIds: text('fastcup_ids').array().notNull().default(sql`'{}'::text[]`),
   freeAgent: boolean('free_agent').notNull().default(false),
   approved: boolean('approved').notNull().default(false),
+  entryFeePaid: boolean('entry_fee_paid').notNull().default(false),
+  entryFeePaidAt: timestamp('entry_fee_paid_at', { withTimezone: true }),
   createdAt: created(),
 }, (t) => [uniqueIndex('player_nick_lower_idx').on(sql`lower(${t.nickname})`), uniqueIndex('player_email_lower_idx').on(sql`lower(${t.email})`)]);
 

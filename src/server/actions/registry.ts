@@ -10,6 +10,7 @@ import type { UserContext } from '../auth/core';
 import { fail } from '../errors';
 import * as people from '../people';
 import * as props from '../props';
+import { setEntryFeePaid } from '../prizepool';
 import { adjustBalance, placePrediction } from '../predictions';
 import * as reg from '../registration';
 import { redeemReward, setRedemptionStatus, upsertReward } from '../rewards';
@@ -63,6 +64,7 @@ export const adminActions = {
   }),
   'player.update': action('players.manage', z.object({ id, fullName: z.string().trim().min(3).max(80).optional(), nickname: nicknameSchema.optional(), email: z.string().email().optional(), avatarUrl: imageUrlSchema, freeAgent: z.boolean().optional() }),
     ({ id: pid, ...patch }, c) => people.updatePlayerProfile(c.actor, pid, { ...patch, avatarUrl: patch.avatarUrl === undefined ? undefined : patch.avatarUrl || null })),
+  'player.fee': action('players.manage', z.object({ playerId: id, paid: z.boolean() }), ({ playerId, paid }, c) => setEntryFeePaid(c.actor, playerId, paid)),
   'steam.recheck': action('steam.verify', z.object({ playerId: id }), ({ playerId }, c) => reg.recheckSteam(c.actor, playerId)),
   'steam.review': action('steam.verify', z.object({ playerId: id, decision: z.enum(['VERIFIED', 'REJECTED']), note: reason, hours: z.number().int().min(0).max(100000).nullable() }),
     ({ playerId, decision, note, hours }, c) => reg.manualSteamDecision(c.actor, playerId, decision, note, hours)),

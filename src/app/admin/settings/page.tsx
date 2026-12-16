@@ -16,6 +16,19 @@ export default async function SettingsAdmin() {
     <div className="space-y-6">
       <PageHeader title={t.admin.settings} />
       <Panel className="p-5">
+        <SectionTitle title={tr(lang, 'Prize pool (monobank jar)', 'Призовий фонд (банка monobank)')} sub={tr(lang, 'With MONOBANK_TOKEN in Vercel the total comes from the jar automatically; otherwise it is players marked "fee paid" × entry fee + extra.', 'Якщо у Vercel додано MONOBANK_TOKEN, сума береться з банки автоматично; інакше — гравці з позначкою «Внесок оплачено» × внесок + додатково.')} />
+        <SettingsForm action="settings.save" columns={3} initial={{ pp_enabled: s.prizePool.enabled, pp_jar: s.prizePool.jarUrl, pp_fee: s.prizePool.entryFee, pp_goal: s.prizePool.goal, pp_extra: s.prizePool.extra, pp_1: s.prizePool.split.first, pp_2: s.prizePool.split.second, pp_3: s.prizePool.split.third, pp_mvp: s.prizePool.split.mvp }}
+          fields={[{ name: 'pp_enabled', label: tr(lang, 'Show prize pool on the site', 'Показувати призовий фонд на сайті'), type: 'checkbox', to: 'prizePool.enabled', cast: 'bool' },
+            { name: 'pp_jar', label: tr(lang, 'Jar link (https://send.monobank.ua/jar/…)', 'Посилання на банку (https://send.monobank.ua/jar/…)'), to: 'prizePool.jarUrl' },
+            { name: 'pp_fee', label: tr(lang, 'Entry fee per player, UAH', 'Внесок з гравця, ₴'), type: 'number', to: 'prizePool.entryFee', cast: 'number' },
+            { name: 'pp_goal', label: tr(lang, 'Goal, UAH (0 = fee × max players)', 'Ціль, ₴ (0 = внесок × макс. гравців)'), type: 'number', to: 'prizePool.goal', cast: 'number' },
+            { name: 'pp_extra', label: tr(lang, 'Extra on top, UAH (sponsor)', 'Додатково, ₴ (спонсор)'), type: 'number', to: 'prizePool.extra', cast: 'number' },
+            { name: 'pp_1', label: tr(lang, '1st place, %', '1 місце, %'), type: 'number', to: 'prizePool.split.first', cast: 'number' },
+            { name: 'pp_2', label: tr(lang, '2nd place, %', '2 місце, %'), type: 'number', to: 'prizePool.split.second', cast: 'number' },
+            { name: 'pp_3', label: tr(lang, '3rd place, %', '3 місце, %'), type: 'number', to: 'prizePool.split.third', cast: 'number' },
+            { name: 'pp_mvp', label: 'MVP, %', type: 'number', to: 'prizePool.split.mvp', cast: 'number' }]} />
+      </Panel>
+      <Panel className="p-5">
         <SectionTitle title={tr(lang, 'Branding & registration', 'Бренд і реєстрація')} />
         <SettingsForm action="settings.save" initial={flat} columns={3}
           fields={[{ name: 'siteName', label: tr(lang, 'Tournament name', 'Назва турніру') }, { name: 'companyName', label: tr(lang, 'Company', 'Компанія') }, { name: 'logoUrl', label: tr(lang, 'Logo', 'Логотип'), type: 'image' },

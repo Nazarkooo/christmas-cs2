@@ -6,12 +6,14 @@ import { Badge, EmptyState, PageHeader, Panel, SectionTitle, TeamLogo } from '@/
 import { getDict } from '@/i18n/server';
 import { fmtDate } from '@/lib/format';
 import { bracketMatches, league, matchCard, sortedMatches } from '@/server/views';
+import { getPrizePool } from '@/server/prizepool';
+import { PrizePoolCard } from '@/components/prize-pool';
 
 export const metadata: Metadata = { title: 'Tournament' };
 
 export default async function TournamentPage() {
   const { t, lang } = await getDict();
-  const L = await league();
+  const [L, pool] = await Promise.all([league(), getPrizePool()]);
   if (!L) return <EmptyState title={t.tournament.noStages} />;
   const s = L.tournament.settings;
   const bracket = bracketMatches(L);
@@ -25,6 +27,7 @@ export default async function TournamentPage() {
       <PageHeader title={L.tournament.name} lead={t.tournament.formats[L.tournament.format]}>
         <StatusBadge status={L.tournament.status} />
       </PageHeader>
+      <PrizePoolCard pool={pool} lang={lang} />
 
       {champion && (
         <Panel frost className="flex flex-wrap items-center gap-5 p-6">
