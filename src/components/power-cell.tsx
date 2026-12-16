@@ -1,7 +1,7 @@
 'use client';
 // "Christmas power cell": the prize pool as an energy battery that charges with every monobank deposit.
 // Data: initial server value + polling /api/prize-pool (jar is cached for 90 s server-side, so 60 s polling is enough).
-import { Beer, Zap } from 'lucide-react';
+import { Beer, MessageSquareText, Zap } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { PrizePool } from '@/server/prizepool';
 import { fmtNum } from '@/lib/format';
@@ -9,8 +9,8 @@ import { burstConfetti } from './ui/interactive';
 import { cx } from './ui/basic';
 
 const T = {
-  uk: { label: 'Призовий фонд', of: 'ціль', progress: 'Заряд', people: 'Внески', fee: 'Вхід {fee} ₴ з гравця — усе йде в банку', live: 'наживо з банки monobank', donate: 'Задонатити {fee} ₴', full: 'Повний заряд', first: '1 місце', second: '2 місце', third: '3 місце', mvp: 'MVP турніру', beer: '+ ящик пива «Різдвяне»', atGoal: 'при повній банці {v} ₴', over: 'зібрано', auto: 'оновлюється автоматично' },
-  en: { label: 'Prize pool', of: 'goal', progress: 'Charge', people: 'Entries', fee: 'Entry {fee} UAH per player — all of it goes to the jar', live: 'live from the monobank jar', donate: 'Donate {fee} UAH', full: 'Fully charged', first: '1st place', second: '2nd place', third: '3rd place', mvp: 'Tournament MVP', beer: '+ a crate of Christmas beer', atGoal: 'with a full jar {v} UAH', over: 'collected', auto: 'updates automatically' },
+  uk: { label: 'Призовий фонд', of: 'ціль', progress: 'Заряд', people: 'Внески', fee: 'Вхід {fee} ₴ з гравця — усе йде в банку', live: 'наживо з банки monobank', donate: 'Зробити внесок {fee} ₴', full: 'Повний заряд', first: '1 місце', second: '2 місце', third: '3 місце', mvp: 'MVP турніру', beer: '+ ящик пива «Різдвяне»', atGoal: 'при повній банці {v} ₴', over: 'зібрано', auto: 'оновлюється автоматично', noteTitle: 'Важливо:', note: 'у коментарі до донату обов’язково вкажіть своє прізвище та ім’я — так ми зрозуміємо, хто зробив внесок.' },
+  en: { label: 'Prize pool', of: 'goal', progress: 'Charge', people: 'Entries', fee: 'Entry {fee} UAH per player — all of it goes to the jar', live: 'live from the monobank jar', donate: 'Pay the {fee} UAH entry', full: 'Fully charged', first: '1st place', second: '2nd place', third: '3rd place', mvp: 'Tournament MVP', beer: '+ a crate of Christmas beer', atGoal: 'with a full jar {v} UAH', over: 'collected', auto: 'updates automatically', noteTitle: 'Important:', note: 'put your last and first name in the donation comment so we know who paid the entry fee.' },
 };
 const fill = (s: string, v: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k) => String(v[k] ?? ''));
 const AWARD = { first: { c: '#E6C88F', tone: 'gold' }, second: { c: '#cfd6e6', tone: 'silver' }, third: { c: '#A66AFF', tone: 'violet' }, mvp: { c: '#C9E5FF', tone: 'ice' } } as const;
@@ -175,6 +175,11 @@ export function PowerCell({ initial, lang, className }: { initial: PrizePool; la
         <span className={cx('size-1.5 rounded-full', pool.source === 'monobank' ? 'bg-win shadow-[0_0_8px_#5ee6a8]' : 'bg-violet')} />
         {pool.source === 'monobank' ? t.live : t.auto}
       </p>
+
+      <div className="pc-note relative mt-5 flex items-start gap-3 px-4 py-3.5 sm:items-center sm:px-5" role="note">
+        <MessageSquareText className="mt-0.5 size-5 flex-none text-gold sm:mt-0" aria-hidden />
+        <p className="text-sm leading-snug text-snow sm:text-[15px]"><b className="font-bold text-gold">{t.noteTitle}</b> {t.note}</p>
+      </div>
 
       {/* distribution */}
       <ul className="relative mt-8 grid grid-cols-3 border-t border-frost/10 lg:grid-cols-[1.35fr_1fr_1fr_1fr]">
