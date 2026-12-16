@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { Check, Copy } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { adminAct, readImageFile } from '@/lib/client';
-import { useToast } from '../providers';
+import { useI18n, useToast } from '../providers';
 import { Button, cx } from '../ui/basic';
 import { Field, Input, Modal, Select, Textarea, Toggle } from '../ui/interactive';
 
@@ -99,6 +99,7 @@ export function AdminAction({ action, payload = {}, label, title, variant = 'gho
   fields?: FieldDef[]; confirm?: ReactNode; initial?: Values; done?: string; onDone?: (data: unknown) => void; disabled?: boolean; className?: string; wide?: boolean;
 }) {
   const toast = useToast();
+  const { t } = useI18n();
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -119,8 +120,8 @@ export function AdminAction({ action, payload = {}, label, title, variant = 'gho
   return (
     <>
       <Button variant={variant} size={size} disabled={disabled || busy} className={className} onClick={() => { setResult(null); if (needsModal) { setValues(initial); setOpen(true); } else run(); }}>{label}</Button>
-      <Modal open={open} onClose={() => setOpen(false)} title={title ?? (typeof label === 'string' ? label : 'Confirm')} wide={wide}
-        footer={result ? <Button onClick={() => setOpen(false)}>Done</Button> : <><Button variant="quiet" onClick={() => setOpen(false)}>Cancel</Button><Button variant={variant === 'danger' ? 'danger' : 'primary'} disabled={busy} onClick={run}>{busy ? '…' : 'Confirm'}</Button></>}>
+      <Modal open={open} onClose={() => setOpen(false)} title={title ?? (typeof label === 'string' ? label : t.common.confirm)} wide={wide}
+        footer={result ? <Button onClick={() => setOpen(false)}>{t.common.close}</Button> : <><Button variant="quiet" onClick={() => setOpen(false)}>{t.common.cancel}</Button><Button variant={variant === 'danger' ? 'danger' : 'primary'} disabled={busy} onClick={run}>{busy ? '…' : t.common.confirm}</Button></>}>
         {result ? <LinksResult data={result} /> : (
           <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); run(); }}>
             {confirm && <div className="text-sm text-mute">{confirm}</div>}
