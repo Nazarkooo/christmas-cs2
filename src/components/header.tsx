@@ -27,7 +27,7 @@ export function Header({ siteName, logoUrl, user, unread: initialUnread, feature
     { href: '/', label: t.nav.home }, { href: '/tournament', label: t.nav.tournament }, { href: '/teams', label: t.nav.teams },
     { href: '/players', label: t.nav.players }, { href: '/matches', label: t.nav.matches }, { href: '/statistics', label: t.nav.statistics },
     { href: '/leaderboard', label: t.nav.leaderboard }, ...(features.predictions ? [{ href: '/coins', label: t.nav.coins }] : []),
-    ...(features.rewards ? [{ href: '/rewards', label: t.nav.rewards }] : []), { href: '/hall-of-fame', label: t.nav.hof },
+    ...(features.rewards ? [{ href: '/rewards', label: t.nav.rewards }] : []), { href: '/hall-of-fame', label: t.nav.hof }, { href: '/rules', label: t.nav.rules },
     ...(user ? [{ href: '/me', label: t.nav.profile }] : []),
   ];
   const active = (href: string) => (href === '/' ? path === '/' : path.startsWith(href));

@@ -1,7 +1,8 @@
 'use client';
 // "Christmas power cell": the prize pool as an energy battery that charges with every monobank deposit.
 // Data: initial server value + polling /api/prize-pool (jar is cached for 90 s server-side, so 60 s polling is enough).
-import { Beer, MessageSquareText, Zap } from 'lucide-react';
+import { Beer, Eye, HeartHandshake, MessageSquareText, Swords, Zap } from 'lucide-react';
+import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import type { PrizePool } from '@/server/prizepool';
 import { fmtNum } from '@/lib/format';
@@ -9,8 +10,8 @@ import { burstConfetti } from './ui/interactive';
 import { cx } from './ui/basic';
 
 const T = {
-  uk: { label: 'Призовий фонд', of: 'ціль', progress: 'Заряд', people: 'Внески', fee: 'Вхід {fee} ₴ з гравця — усе йде в банку', live: 'наживо з банки monobank', donate: 'Зробити внесок {fee} ₴', full: 'Повний заряд', first: '1 місце', second: '2 місце', third: '3 місце', mvp: 'MVP турніру', beer: '+ ящик пива «Різдвяне»', atGoal: 'при повній банці {v} ₴', over: 'зібрано', auto: 'оновлюється автоматично', noteTitle: 'Важливо:', note: 'у коментарі до донату обов’язково вкажіть своє прізвище та ім’я — так ми зрозуміємо, хто зробив внесок.' },
-  en: { label: 'Prize pool', of: 'goal', progress: 'Charge', people: 'Entries', fee: 'Entry {fee} UAH per player — all of it goes to the jar', live: 'live from the monobank jar', donate: 'Pay the {fee} UAH entry', full: 'Fully charged', first: '1st place', second: '2nd place', third: '3rd place', mvp: 'Tournament MVP', beer: '+ a crate of Christmas beer', atGoal: 'with a full jar {v} UAH', over: 'collected', auto: 'updates automatically', noteTitle: 'Important:', note: 'put your last and first name in the donation comment so we know who paid the entry fee.' },
+  uk: { label: 'Призовий фонд', of: 'ціль', progress: 'Заряд', people: 'Внески', fee: 'Вхід {fee} ₴ з гравця — усе йде в банку', live: 'наживо з банки monobank', donate: 'Зробити внесок {fee} ₴', full: 'Повний заряд', first: '1 місце', second: '2 місце', third: '3 місце', mvp: 'MVP турніру', beer: '+ ящик пива «Різдвяне»', atGoal: 'при повній банці {v} ₴', over: 'зібрано', auto: 'оновлюється автоматично', coinsTitle: 'Внесок = AppexCoins', coinsLead: 'Кожна гривня — це {rate} AppexCoins для прогнозів, експресів і магазину нагород. Більше коїнів — більше шансів забрати нагороду і більше права на помилку: одна невдала ставка не обнулить баланс.', pTitle: 'Гравцям', pLead: 'Внесок від {min} ₴ — у призовий фонд. Задонатиш більше — виросте призовий і твій баланс.', fTitle: 'Глядачам', fLead: 'Не граєш, але хочеш вболівати й ставити? Від {min} ₴ на благодійність — і ти в грі.', charity: 'Глядачі зібрали на «{name}»', donors: 'донорів: {n}', fanCta: 'Стати глядачем', noteTitle: 'Важливо:', note: 'у коментарі до донату обов’язково вкажіть своє прізвище та ім’я — так ми зрозуміємо, хто зробив внесок.' },
+  en: { label: 'Prize pool', of: 'goal', progress: 'Charge', people: 'Entries', fee: 'Entry {fee} UAH per player — all of it goes to the jar', live: 'live from the monobank jar', donate: 'Pay the {fee} UAH entry', full: 'Fully charged', first: '1st place', second: '2nd place', third: '3rd place', mvp: 'Tournament MVP', beer: '+ a crate of Christmas beer', atGoal: 'with a full jar {v} UAH', over: 'collected', auto: 'updates automatically', coinsTitle: 'Donation = AppexCoins', coinsLead: 'Every hryvnia becomes {rate} AppexCoins for predictions, express bets and the rewards shop. More coins — better odds of winning a reward and more room for mistakes: one bad bet won’t wipe you out.', pTitle: 'Players', pLead: 'Entry from {min} UAH goes to the prize pool. Donate more — a bigger prize pool and a bigger balance.', fTitle: 'Spectators', fLead: 'Not playing but want to cheer and bet? From {min} UAH to charity and you’re in.', charity: 'Spectators raised for “{name}”', donors: 'donors: {n}', fanCta: 'Become a spectator', noteTitle: 'Important:', note: 'put your last and first name in the donation comment so we know who paid the entry fee.' },
 };
 const fill = (s: string, v: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k) => String(v[k] ?? ''));
 const AWARD = { first: { c: '#E6C88F', tone: 'gold' }, second: { c: '#cfd6e6', tone: 'silver' }, third: { c: '#A66AFF', tone: 'violet' }, mvp: { c: '#C9E5FF', tone: 'ice' } } as const;
@@ -192,6 +193,34 @@ export function PowerCell({ initial, lang, className }: { initial: PrizePool; la
             {pool.collected < pool.goal && <p className="nums mt-1.5 text-[11px] text-faint">{fill(t.atGoal, { v: fmtNum(s.atGoal, lang) })}</p>}
           </li>); })}
       </ul>
+
+      {/* coins explainer: players vs spectators */}
+      <div className="relative mt-8 border-t border-frost/10 pt-6">
+        <p className="pc-kicker">{t.coinsTitle}</p>
+        <p className="mt-2 max-w-[75ch] text-sm leading-relaxed text-snow/90">{fill(t.coinsLead, { rate: pool.coinsPerUah })}</p>
+        <div className="mt-5 grid gap-6 md:grid-cols-2">
+          <div className="flex gap-4">
+            <Swords className="mt-1 size-6 flex-none text-violet" aria-hidden />
+            <div className="min-w-0">
+              <p className="display text-lg font-semibold text-snow">{t.pTitle}</p>
+              <p className="mt-1 text-sm text-mute">{fill(t.pLead, { min: pool.entryFee })}</p>
+              <p className="nums mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">{[pool.entryFee, pool.entryFee * 2, pool.entryFee * 3].map((u) => <span key={u}><b className="text-gold">{fmtNum(u, lang)} ₴</b> → <b className="text-snow">{fmtNum(Math.floor(u * pool.coinsPerUah), lang)}</b> APC</span>)}</p>
+            </div>
+          </div>
+          {pool.spectatorsEnabled && (
+            <div className="flex gap-4">
+              <Eye className="mt-1 size-6 flex-none text-frost" aria-hidden />
+              <div className="min-w-0">
+                <p className="display text-lg font-semibold text-snow">{t.fTitle}</p>
+                <p className="mt-1 text-sm text-mute">{fill(t.fLead, { min: pool.spectatorMin })}</p>
+                <p className="nums mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">{[pool.spectatorMin, pool.spectatorMin * 2, pool.spectatorMin * 4].map((u) => <span key={u}><b className="text-gold">{fmtNum(u, lang)} ₴</b> → <b className="text-snow">{fmtNum(Math.floor(u * pool.coinsPerUah), lang)}</b> APC</span>)}</p>
+                <p className="mt-3 flex flex-wrap items-center gap-x-2 text-sm"><HeartHandshake className="size-4 text-win" aria-hidden /><span className="text-mute">{fill(t.charity, { name: pool.charity.name })}:</span><b className="nums text-win">{fmtNum(pool.charity.collected, lang)} ₴</b>{pool.charity.donors > 0 && <span className="text-xs text-faint">· {fill(t.donors, { n: pool.charity.donors })}</span>}</p>
+                <Link href="/register" className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-frost hover:text-snow">{t.fanCta}</Link>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
 
       {pool.jarUrl && (
         <a href={pool.jarUrl} target="_blank" rel="noreferrer" className="pc-donate relative mt-8 inline-flex h-12 items-center gap-2 px-6 text-sm font-bold text-night">

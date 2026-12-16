@@ -3,7 +3,7 @@ export const en = {
   nav: {
     home: 'Home', tournament: 'Tournament', teams: 'Teams', players: 'Players', matches: 'Matches', statistics: 'Statistics',
     leaderboard: 'Leaderboard', coins: 'AppexCoins', rewards: 'Rewards', profile: 'My profile', admin: 'Admin',
-    login: 'Log in', logout: 'Log out', register: 'Register', hof: 'Hall of Fame', menu: 'Menu', notifications: 'Notifications',
+    login: 'Log in', logout: 'Log out', register: 'Register', hof: 'Hall of Fame', rules: 'Rules', menu: 'Menu', notifications: 'Notifications',
   },
   common: {
     save: 'Save', saving: 'Saving…', cancel: 'Cancel', confirm: 'Confirm', close: 'Close', back: 'Back', next: 'Next', edit: 'Edit',
@@ -32,7 +32,7 @@ export const en = {
     featured: 'Match of the day', featuredEmpty: 'The first match appears here once pairings are published.',
     standings: 'Standings', mvp: 'MVP spotlight', mvpEmpty: 'The MVP is decided after the first confirmed match.',
     activity: 'Latest activity', activityEmpty: 'Registrations, results and achievements will show up here.',
-    leaders: 'Top five players', economy: 'AppexCoins', economyLead: 'Every approved player starts with 1,000 AppexCoins. Predict matches, climb the coin leaderboard and trade coins for Appexoft merch.',
+    leaders: 'Top five players', economy: 'AppexCoins', economyLead: 'Every donated hryvnia becomes 2 AppexCoins — players and spectators alike. Predict matches, climb the coin leaderboard and trade coins for Appexoft merch.',
     inCirculation: 'in circulation', openPredictions: 'open predictions', christmas: 'Christmas rewards', christmasLead: 'Limited items, some unlocked only by hidden challenges.',
     playerOfDay: 'Player of the day',
   },
@@ -108,11 +108,13 @@ export const en = {
   },
   register: {
     title: 'Register', lead: 'Play solo and join the free-agent pool, or register a full five-player roster. Every player needs a Steam account with at least {h} hours of CS2.',
+    discord: 'Discord username', discordHint: 'Required: we coordinate matches in Discord',
+    fan: 'Spectator', fanLead: 'Cheer, predict and win merch without playing. Donate from {min} UAH to charity and get {coins}+ AppexCoins.', fanNick: 'Nickname (your login)', fanNickHint: 'Shown on the leaderboard', fanNameHint: 'Write it the same way in the donation comment', fanPwHint: 'At least 10 characters', fanPw2: 'Repeat password', fanPwMismatch: 'Passwords do not match', fanSubmit: 'Create spectator account', fanReview: 'After sign-up: donate from {min} UAH to the {charity} jar → {coins}+ AppexCoins. Spectators’ money goes to charity.', fanDoneTitle: 'You’re in — welcome to the stands!', fanDoneLead: 'Your account is ready and you are logged in. Donate from {min} UAH to the {charity} jar: every hryvnia becomes AppexCoins for predictions, express bets and the rewards shop. All spectators’ money goes to charity.', fanCommentTitle: 'Important:', fanComment: 'write “{name}” in the donation comment so we can credit your coins.', fanDonate: 'Donate from {min} UAH', fanToBets: 'Go to predictions', coinsNote: 'Players: entry from {player} UAH → {playerCoins}+ AppexCoins. Everyone gets {rate} AppexCoins for every hryvnia donated.',
     solo: 'Solo player', soloLead: 'Join on your own. Organisers can put you into a team.', team: 'Full team', teamLead: 'Captain registers five players at once.',
     fullName: 'Full name', email: 'E-mail (optional)', nickname: 'CS2 nickname', steamUrl: 'Steam profile URL', avatar: 'Avatar (optional)', freeAgents: 'Add me to the free-agent pool',
     teamName: 'Team name', tag: 'Tag', logo: 'Team logo', captain: 'Captain', playerN: 'Player {n}', review: 'Review', submit: 'Submit registration', submitting: 'Checking Steam profiles…',
     steps: { type: 'Type', details: 'Details', players: 'Players', review: 'Review', done: 'Done' },
-    doneTitle: 'Registration received', doneLead: 'Organisers review every registration. Once approved you receive an activation link for your account and 1,000 AppexCoins.',
+    doneTitle: 'Registration received', doneLead: 'Organisers review every registration. Once approved you receive an activation link. Your entry donation (from 500 UAH, full name in the comment) becomes AppexCoins: ×2 per hryvnia.',
     steamNote: 'We check playtime through the official Steam Web API. If your game details are private, the profile goes to manual review — it is not rejected.',
     closed: 'Registration is closed.', uploadHint: 'PNG, JPG or SVG up to 300 KB',
   },
@@ -143,7 +145,7 @@ export const en = {
     insufficient_balance: 'Not enough AppexCoins.', invalid_amount: 'Enter a whole, non-zero amount.', wallet_not_found: 'This user has no wallet.',
     predictions_disabled: 'Predictions are turned off.', predictions_paused: 'Predictions are paused by the organisers.', stake_limits: 'Stake must be between {min} and {max} APC.',
     market_closed: 'Predictions for this market are closed.', invalid_selection: 'This option is not available.', odds_changed: 'Odds changed to {odds}. Review and confirm again.',
-    duplicate_prediction: 'You already have a prediction on this market.', express_same_match: 'An express can hold only one event from each match.', express_legs: 'An express needs {min}–{max} events from different matches.', match_not_found: 'Match not found.', rewards_disabled: 'The rewards shop is closed.',
+    duplicate_prediction: 'You already have a prediction on this market.', spectators_disabled: 'Spectator sign-up is closed.', discord_invalid: 'Enter a Discord username (letters, digits, dots, underscores).', express_same_match: 'An express can hold only one event from each match.', express_legs: 'An express needs {min}–{max} events from different matches.', match_not_found: 'Match not found.', rewards_disabled: 'The rewards shop is closed.',
     reward_not_found: 'Reward not found.', reward_requirements: 'You do not meet the requirements yet.', out_of_stock: 'Out of stock.', invalid_transition: 'Cannot change status from {from} to {to}.',
     already_started: 'The tournament has already started.', not_enough_teams: 'At least two approved teams are needed.', team_roster_incomplete: '{team} does not have a full roster.',
     odd_team_count: 'Swiss needs an even number of teams.', no_active_swiss: 'There is no active Swiss stage.', round_not_finished: 'Confirm every match of the current round first.',
@@ -163,7 +165,7 @@ export const en = {
     vote_closed: 'Voting is closed.', groups_not_drawn: 'Run the group draw first.', format_not_groups: 'Group draw is only for the groups format.', vote_self: 'You cannot vote for yourself.', image_invalid: 'Use an https image link or upload a PNG, JPG or SVG.', image_too_large: 'The image is too large (max 300 KB).',
   },
   admin: {
-    title: 'Admin', overview: 'Overview', registrations: 'Registrations', players: 'Players', teams: 'Teams', freeAgents: 'Free agents', tournament: 'Tournament', matches: 'Matches',
+    title: 'Admin', overview: 'Overview', registrations: 'Registrations', players: 'Players', spectators: 'Spectators', teams: 'Teams', freeAgents: 'Free agents', tournament: 'Tournament', matches: 'Matches',
     economy: 'AppexCoins', rewards: 'Rewards', stats: 'Statistics', settings: 'Settings', roles: 'Roles', audit: 'Audit log', integrations: 'Integrations',
   },
 };
@@ -175,7 +177,7 @@ export const uk: DeepPartialStrings<Dict> = {
   nav: {
     home: 'Головна', tournament: 'Турнір', teams: 'Команди', players: 'Гравці', matches: 'Матчі', statistics: 'Статистика',
     leaderboard: 'Рейтинг', coins: 'AppexCoins', rewards: 'Нагороди', profile: 'Мій профіль', admin: 'Адмінка',
-    login: 'Увійти', logout: 'Вийти', register: 'Реєстрація', hof: 'Зала слави', menu: 'Меню', notifications: 'Сповіщення',
+    login: 'Увійти', logout: 'Вийти', register: 'Реєстрація', hof: 'Зала слави', rules: 'Регламент', menu: 'Меню', notifications: 'Сповіщення',
   },
   common: {
     save: 'Зберегти', saving: 'Зберігаю…', cancel: 'Скасувати', confirm: 'Підтвердити', close: 'Закрити', back: 'Назад', next: 'Далі', edit: 'Редагувати',
@@ -204,7 +206,7 @@ export const uk: DeepPartialStrings<Dict> = {
     featured: 'Матч дня', featuredEmpty: 'Перший матч з’явиться тут, щойно опублікують пари.',
     standings: 'Таблиця', mvp: 'MVP у центрі уваги', mvpEmpty: 'MVP визначиться після першого підтвердженого матчу.',
     activity: 'Остання активність', activityEmpty: 'Тут з’являтимуться реєстрації, результати й досягнення.',
-    leaders: 'Топ-5 гравців', economy: 'AppexCoins', economyLead: 'Кожен схвалений гравець отримує 1 000 AppexCoins. Прогнозуйте матчі, піднімайтеся в рейтингу монет і обмінюйте їх на мерч Appexoft.',
+    leaders: 'Топ-5 гравців', economy: 'AppexCoins', economyLead: 'Кожна задоначена гривня — це 2 AppexCoins, і для гравців, і для глядачів. Прогнозуйте матчі, піднімайтеся в рейтингу й обмінюйте коїни на мерч Appexoft.',
     inCirculation: 'в обігу', openPredictions: 'відкритих прогнозів', christmas: 'Різдвяні нагороди', christmasLead: 'Лімітовані речі, деякі — лише за приховані виклики.',
     playerOfDay: 'Гравець дня',
   },
@@ -280,11 +282,13 @@ export const uk: DeepPartialStrings<Dict> = {
   },
   register: {
     title: 'Реєстрація', lead: 'Грайте соло й потрапте до пулу вільних гравців або зареєструйте повний склад із п’яти. Кожному гравцю потрібен акаунт Steam з щонайменше {h} годинами в CS2.',
+    discord: 'Нікнейм у Discord', discordHint: 'Обов’язково: матчі координуємо в Discord',
+    fan: 'Глядач', fanLead: 'Вболівай, роби прогнози й вигравай мерч без участі в матчах. Внесок від {min} ₴ на благодійність — і в тебе {coins}+ AppexCoins.', fanNick: 'Нікнейм (це твій логін)', fanNickHint: 'Його видно в рейтингу прогнозистів', fanNameHint: 'Так само напишіть у коментарі до донату', fanPwHint: 'Щонайменше 10 символів', fanPw2: 'Повторіть пароль', fanPwMismatch: 'Паролі не збігаються', fanSubmit: 'Створити акаунт глядача', fanReview: 'Після реєстрації: внесок від {min} ₴ у банку «{charity}» → {coins}+ AppexCoins. Кошти глядачів ідуть на благодійність.', fanDoneTitle: 'Ви на трибунах!', fanDoneLead: 'Акаунт готовий, ви вже увійшли. Зробіть внесок від {min} ₴ у банку «{charity}»: кожна гривня перетвориться на AppexCoins для прогнозів, експресів і магазину нагород. Усі кошти глядачів ідуть на благодійність.', fanCommentTitle: 'Важливо:', fanComment: 'у коментарі до донату напишіть «{name}», щоб ми нарахували вам коїни.', fanDonate: 'Задонатити від {min} ₴', fanToBets: 'До прогнозів', coinsNote: 'Гравці: внесок від {player} ₴ → {playerCoins}+ AppexCoins. Кожна задоначена гривня = {rate} AppexCoins.',
     solo: 'Соло-гравець', soloLead: 'Реєструйтеся самі. Організатори можуть додати вас до команди.', team: 'Повна команда', teamLead: 'Капітан реєструє п’ятьох гравців одразу.',
     fullName: 'Ім’я та прізвище', email: 'Пошта (необов’язково)', nickname: 'Нік у CS2', steamUrl: 'Посилання на профіль Steam', avatar: 'Аватар (необов’язково)', freeAgents: 'Додати мене до пулу вільних гравців',
     teamName: 'Назва команди', tag: 'Тег', logo: 'Логотип команди', captain: 'Капітан', playerN: 'Гравець {n}', review: 'Перевірка', submit: 'Надіслати заявку', submitting: 'Перевіряємо профілі Steam…',
     steps: { type: 'Тип', details: 'Дані', players: 'Гравці', review: 'Перевірка', done: 'Готово' },
-    doneTitle: 'Заявку отримано', doneLead: 'Організатори перевіряють кожну заявку. Після схвалення ви отримаєте посилання для активації акаунта і 1 000 AppexCoins.',
+    doneTitle: 'Заявку отримано', doneLead: 'Організатори перевіряють кожну заявку. Після схвалення ви отримаєте посилання для активації. Ваш внесок (від 500 ₴, у коментарі — прізвище та ім’я) перетвориться на AppexCoins: ×2 за кожну гривню.',
     steamNote: 'Ми перевіряємо години через офіційний Steam Web API. Якщо деталі ігор приховано, профіль піде на ручну перевірку — заявку не відхилять.',
     closed: 'Реєстрацію закрито.', uploadHint: 'PNG, JPG або SVG до 300 КБ',
   },
@@ -315,7 +319,7 @@ export const uk: DeepPartialStrings<Dict> = {
     insufficient_balance: 'Не вистачає AppexCoins.', invalid_amount: 'Введіть ціле ненульове число.', wallet_not_found: 'У користувача немає гаманця.',
     predictions_disabled: 'Прогнози вимкнено.', predictions_paused: 'Організатори призупинили прогнози.', stake_limits: 'Ставка має бути від {min} до {max} APC.',
     market_closed: 'Прогнози на цей ринок закрито.', invalid_selection: 'Цей варіант недоступний.', odds_changed: 'Коефіцієнт змінився на {odds}. Перевірте й підтвердіть ще раз.',
-    duplicate_prediction: 'У вас уже є прогноз на цей ринок.', express_same_match: 'В експресі може бути лише одна подія з кожного матчу.', express_legs: 'В експресі має бути {min}–{max} подій з різних матчів.', match_not_found: 'Матч не знайдено.', rewards_disabled: 'Магазин нагород закрито.',
+    duplicate_prediction: 'У вас уже є прогноз на цей ринок.', spectators_disabled: 'Реєстрацію глядачів закрито.', discord_invalid: 'Вкажіть нікнейм у Discord (латиниця, цифри, крапки, підкреслення).', express_same_match: 'В експресі може бути лише одна подія з кожного матчу.', express_legs: 'В експресі має бути {min}–{max} подій з різних матчів.', match_not_found: 'Матч не знайдено.', rewards_disabled: 'Магазин нагород закрито.',
     reward_not_found: 'Нагороду не знайдено.', reward_requirements: 'Ви ще не виконали умови.', out_of_stock: 'Немає в наявності.', invalid_transition: 'Не можна змінити статус з {from} на {to}.',
     already_started: 'Турнір уже стартував.', not_enough_teams: 'Потрібно щонайменше дві схвалені команди.', team_roster_incomplete: 'У команди {team} неповний склад.',
     odd_team_count: 'Для швейцарки потрібна парна кількість команд.', no_active_swiss: 'Немає активного швейцарського етапу.', round_not_finished: 'Спершу підтвердьте всі матчі поточного раунду.',
@@ -335,7 +339,7 @@ export const uk: DeepPartialStrings<Dict> = {
     vote_closed: 'Голосування закрито.', groups_not_drawn: 'Спершу проведіть жеребкування груп.', format_not_groups: 'Жеребкування груп — лише для формату з групами.', vote_self: 'Не можна голосувати за себе.', image_invalid: 'Використайте https-посилання або завантажте PNG, JPG чи SVG.', image_too_large: 'Зображення завелике (до 300 КБ).',
   },
   admin: {
-    title: 'Адмінка', overview: 'Огляд', registrations: 'Заявки', players: 'Гравці', teams: 'Команди', freeAgents: 'Вільні гравці', tournament: 'Турнір', matches: 'Матчі',
+    title: 'Адмінка', overview: 'Огляд', registrations: 'Заявки', players: 'Гравці', spectators: 'Глядачі', teams: 'Команди', freeAgents: 'Вільні гравці', tournament: 'Турнір', matches: 'Матчі',
     economy: 'AppexCoins', rewards: 'Нагороди', stats: 'Статистика', settings: 'Налаштування', roles: 'Ролі', audit: 'Журнал дій', integrations: 'Інтеграції',
   },
 };

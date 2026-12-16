@@ -43,6 +43,20 @@
       "when": 1797394530531,
       "tag": "0005_express",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797397252896,
+      "tag": "0006_spectators",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797397674198,
+      "tag": "0007_discord",
+      "breakpoints": true
     }
   ]
 }

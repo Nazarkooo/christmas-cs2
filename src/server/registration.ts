@@ -11,7 +11,8 @@ import { activity, notify } from './notify';
 import { getSettings } from './settings';
 import { canonicalProfileUrl, checkSteamProfile, parseSteamUrl, recordSteamCheck, type SteamCheck } from './steam';
 import { requireCurrentTournament } from './tournament/current';
-import { grantWelcomeBonus } from './wallet';
+import { ensureWallet } from './wallet';
+import { syncDonationCoins } from './donations';
 
 const corporateDomains = () => (process.env.CORPORATE_EMAIL_DOMAINS || '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
 
@@ -46,7 +47,7 @@ async function activeTeamOf(ex: Executor, playerId: string) {
   return m || null;
 }
 
-type PlayerInput = { fullName: string; email: string; nickname: string; steamUrl: string; avatarUrl?: string | null };
+type PlayerInput = { fullName: string; email: string; nickname: string; steamUrl: string; avatarUrl?: string | null; discord?: string | null };
 const withEmail = <T extends { email?: string }>(p: T) => ({ ...p, email: p.email ? p.email : placeholderEmail() });
 
 // Resolve or create a player profile + Steam account for a registrant. Runs inside the registration transaction.
@@ -63,6 +64,7 @@ async function upsertPlayer(tx: Tx, p: PlayerInput, check: SteamCheck, opts: { f
     if (realEmail && !isPlaceholderEmail(owner.player.email) && owner.player.email.toLowerCase() !== p.email.toLowerCase()) fail(409, 'steam_already_registered', { nick: p.nickname });
     if (!opts.forTeam) fail(409, 'already_registered', { nick: p.nickname });
     if (await activeTeamOf(tx, owner.player.id)) fail(409, 'already_in_team', { nick: p.nickname });
+    if (p.discord && p.discord !== owner.player.discord) await tx.update(schema.playerProfiles).set({ discord: p.discord }).where(eq(schema.playerProfiles.id, owner.player.id));
     return owner.player;
   }
   if (owner && !owner.player) fail(409, 'steam_already_registered', { nick: p.nickname });
@@ -73,7 +75,7 @@ async function upsertPlayer(tx: Tx, p: PlayerInput, check: SteamCheck, opts: { f
   await recordSteamCheck(tx, acc.id, check, 'AUTO');
   const [player] = await tx.insert(schema.playerProfiles).values({
     fullName: p.fullName, email: p.email.toLowerCase(), nickname: p.nickname, avatarUrl: p.avatarUrl || check.avatarUrl || null,
-    steamAccountId: acc.id, freeAgent: opts.freeAgent,
+    steamAccountId: acc.id, freeAgent: opts.freeAgent, discord: p.discord ?? null,
   }).returning();
   return player;
 }
@@ -178,8 +180,10 @@ export async function createAccountForPlayer(tx: Tx, playerId: string, startingB
   }
   const [role] = await tx.select().from(schema.roles).where(eq(schema.roles.key, 'PLAYER'));
   if (role) await tx.insert(schema.userRoles).values({ userId: userId!, roleId: role.id }).onConflictDoNothing();
-  const bonus = await grantWelcomeBonus(tx, userId!, startingBalance);
-  if (bonus && !bonus.duplicate) await notify(tx, userId, 'coins', `+${startingBalance} AppexCoins welcome bonus`, 'Use them for predictions and Appexoft Rewards.', '/coins');
+  // Coins come from the entry donation (× coinsPerUah); a donation recorded before approval is credited now.
+  void startingBalance;
+  await ensureWallet(tx, userId!);
+  await syncDonationCoins(tx, userId!);
   await notify(tx, userId, 'registration', 'Registration approved', 'Welcome to the Appexoft Christmas CS2 League!', '/me');
   return { playerId, nickname: player.nickname, username: username!, email: player.email, token, activationLink: token ? `${appUrl()}/activate/${token}` : null, emailed: false };
 }
@@ -191,7 +195,7 @@ async function deliverOnboarding(list: (Onboarding & { token: string | null })[]
     let emailed = false;
     if (o.activationLink && s.notifications.emailOnboarding && mailConfigured() && !isPlaceholderEmail(o.email)) {
       emailed = await sendMail(o.email, 'Your Appexoft Christmas CS2 League account',
-        `Hi ${o.nickname}!\n\nYour registration was approved. Username: ${o.username}\nSet your password here (valid 72 hours): ${o.activationLink}\n\nYou start with ${s.startingBalance} AppexCoins.\n\n— Appexoft`);
+        `Hi ${o.nickname}!\n\nYour registration was approved. Username: ${o.username}\nSet your password here (valid 72 hours): ${o.activationLink}\n\nYou get ${s.donations.coinsPerUah} AppexCoins for every hryvnia of your entry donation.\n\n— Appexoft`);
     }
     out.push({ playerId: o.playerId, nickname: o.nickname, username: o.username, email: o.email, emailed, activationLink: emailed ? null : o.activationLink });
   }

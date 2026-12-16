@@ -37,12 +37,20 @@ export const siteSettingsSchema = z.object({
   musicDefaultOn: z.boolean().default(true),
   musicDefaultVolume: z.number().min(0).max(1).default(0.15),
   snowIntensity: z.enum(['off', 'low', 'medium', 'high']).default('medium'),
+  donations: z.object({
+    coinsPerUah: z.number().min(0).max(100).default(2),       // 500 ₴ → 1 000 AppexCoins
+    playerMin: z.number().int().min(0).max(100000).default(500),
+    spectatorMin: z.number().int().min(0).max(100000).default(250),
+    spectatorsEnabled: z.boolean().default(true),
+  }).default({}),
   prizePool: z.object({
     enabled: z.boolean().default(true),
     jarUrl: z.string().trim().max(300).default(''),          // https://send.monobank.ua/jar/…
     entryFee: z.number().int().min(0).max(100000).default(500), // UAH per player
     goal: z.number().int().min(0).max(10_000_000).default(0),   // 0 = entry fee × max players
     extra: z.number().int().min(0).max(10_000_000).default(0),  // sponsor money added on top (manual mode)
+    charityJarUrl: z.string().trim().max(300).default(''),     // spectators' jar → charity
+    charityName: z.string().trim().max(120).default('благодійний збір'),
     split: z.object({ first: z.number().min(0).max(100).default(50), second: z.number().min(0).max(100).default(25), third: z.number().min(0).max(100).default(15), mvp: z.number().min(0).max(100).default(10) }).default({}),
   }).default({}),
   features: z.object({

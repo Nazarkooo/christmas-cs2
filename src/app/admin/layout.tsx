@@ -16,6 +16,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     { key: 'overview', href: '/admin', label: t.admin.overview, p: 'admin.access' },
     { key: 'registrations', href: '/admin/registrations', label: t.admin.registrations, p: 'players.view', badge: regs },
     { key: 'players', href: '/admin/players', label: t.admin.players, p: 'players.view' },
+    { key: 'spectators', href: '/admin/spectators', label: t.admin.spectators, p: 'players.view' },
     { key: 'teams', href: '/admin/teams', label: t.admin.teams, p: 'teams.manage' },
     { key: 'tournament', href: '/admin/tournament', label: t.admin.tournament, p: 'tournament.manage' },
     { key: 'matches', href: '/admin/matches', label: t.admin.matches, p: 'matches.results' },

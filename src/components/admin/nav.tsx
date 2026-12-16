@@ -1,10 +1,10 @@
 'use client';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Activity, Coins, Gift, LayoutDashboard, ScrollText, Settings, ShieldCheck, Swords, Trophy, UserCheck, Users, BarChart3, Shield } from 'lucide-react';
+import { Activity, Coins, Gift, LayoutDashboard, ScrollText, Settings, ShieldCheck, Swords, Trophy, UserCheck, Users, BarChart3, Shield, Eye } from 'lucide-react';
 import { cx } from '../ui/basic';
 
-const ICONS = { overview: LayoutDashboard, registrations: UserCheck, players: Users, teams: Shield, tournament: Trophy, matches: Swords, economy: Coins, rewards: Gift, stats: BarChart3, settings: Settings, roles: ShieldCheck, audit: ScrollText, integrations: Activity };
+const ICONS = { overview: LayoutDashboard, registrations: UserCheck, players: Users, spectators: Eye, teams: Shield, tournament: Trophy, matches: Swords, economy: Coins, rewards: Gift, stats: BarChart3, settings: Settings, roles: ShieldCheck, audit: ScrollText, integrations: Activity };
 
 export function AdminNav({ items }: { items: { key: keyof typeof ICONS; href: string; label: string; badge?: number }[] }) {
   const path = usePathname();

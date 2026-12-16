@@ -41,4 +41,5 @@ export const ROLES: Record<string, { name: string; description: string; permissi
     permissions: ['admin.access', 'players.view', 'steam.verify'],
   },
   PLAYER: { name: 'Player', description: 'Tournament participant', permissions: [] },
+  SPECTATOR: { name: 'Spectator', description: 'Fan: predictions and rewards, no matches', permissions: [] },
 };

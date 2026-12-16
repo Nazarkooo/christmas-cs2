@@ -1,5 +1,5 @@
 // Idempotent bootstrap: permissions, roles, achievements, reward catalogue, settings and the current tournament.
-import { eq, inArray } from 'drizzle-orm';
+import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { db, schema } from '@/db';
 import { PERMISSIONS, ROLES } from '@/lib/permissions';
 import { ACHIEVEMENTS } from './stats/achievements';
@@ -38,6 +38,11 @@ export async function seed(opts: { withRewards?: boolean } = {}) {
   }
   // The league's monobank jar (public donation link, not a secret).
   { const cur = await getSettings(db); if (!cur.prizePool.jarUrl) await saveSettings(db, { prizePool: { ...cur.prizePool, jarUrl: 'https://send.monobank.ua/jar/AUgb97SCEe' } }); }
+  // Discord usernames for the first registered team (given by the organiser); only fills empty values.
+  const DISCORD: [string[], string][] = [[['n1llkey', 'n1lkey'], 'n1lkey'], [['quatrrokopter', 'quatrocopter', 'quatrokopter'], 'kubik0_0'], [['anjeyko'], '.anjeyko'], [['thekocha'], 'themaniac9910'], [['anck'], 'bsn2']];
+  for (const [nicks, discord] of DISCORD) {
+    await db.update(schema.playerProfiles).set({ discord }).where(and(inArray(sql`lower(${schema.playerProfiles.nickname})`, nicks), isNull(schema.playerProfiles.discord)));
+  }
   // Every reward is approved by the organisers.
   await db.update(schema.rewards).set({ requiresApproval: true });
   // Retired rewards stay in history but leave the shop.

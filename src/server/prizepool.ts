@@ -9,35 +9,43 @@ import { audit, type Actor } from './audit';
 import { fail } from './errors';
 import { getSettings } from './settings';
 import { getCurrentTournament } from './tournament/current';
+import { donationTotals } from './donations';
 
 export type PrizeShare = { key: 'first' | 'second' | 'third' | 'mvp'; pct: number; amount: number; atGoal: number };
 export type PrizePool = {
   enabled: boolean; jarUrl: string; entryFee: number; goal: number; collected: number; paidPlayers: number; maxPlayers: number;
   source: 'monobank' | 'manual'; updatedAt: string | null; shares: PrizeShare[];
+  coinsPerUah: number; spectatorMin: number; spectatorsEnabled: boolean;
+  charity: { name: string; jarUrl: string; collected: number; donors: number; source: 'monobank' | 'manual' };
 };
 
-const CACHE_KEY = 'monobank_jar_cache';
+const CACHE_KEY = 'monobank_jars_cache';
 const CACHE_MS = 90_000;
+type JarRow = { sendId: string; balance: number; goal: number };
 
 function jarSendId(url: string) { return url.match(/jar\/([A-Za-z0-9]+)/)?.[1] ?? null; }
 
-async function monobankJar(jarUrl: string): Promise<{ balance: number; goal: number; at: string } | null> {
+/** All jars of the token's owner (one client-info call covers both the prize and the charity jar). */
+async function monobankJars(): Promise<{ at: string; jars: JarRow[] } | null> {
   const token = process.env.MONOBANK_TOKEN;
   if (!token) return null;
   const [row] = await db.select().from(schema.settings).where(eq(schema.settings.key, CACHE_KEY));
-  const cached = row?.value as { balance: number; goal: number; at: string; url: string } | undefined;
-  if (cached && cached.url === jarUrl && Date.now() - Date.parse(cached.at) < CACHE_MS) return cached;
+  const cached = row?.value as { at: string; jars: JarRow[] } | undefined;
+  if (cached && Date.now() - Date.parse(cached.at) < CACHE_MS) return cached;
   try {
     const res = await fetch('https://api.monobank.ua/personal/client-info', { headers: { 'X-Token': token }, cache: 'no-store', signal: AbortSignal.timeout(5000) });
-    if (!res.ok) return cached ?? null; // 429 = too often → keep the last known value
-    const info = (await res.json()) as { jars?: { id: string; sendId: string; title: string; balance: number; goal?: number | null; currencyCode: number }[] };
-    const send = jarSendId(jarUrl);
-    const jar = info.jars?.find((j) => send && j.sendId?.endsWith(send)) ?? (info.jars?.length === 1 ? info.jars[0] : undefined);
-    if (!jar) return cached ?? null;
-    const value = { balance: Math.floor(jar.balance / 100), goal: Math.floor((jar.goal ?? 0) / 100), at: new Date().toISOString(), url: jarUrl };
+    if (!res.ok) return cached ?? null; // 429 = too often → keep the last known values
+    const info = (await res.json()) as { jars?: { sendId: string; balance: number; goal?: number | null }[] };
+    const value = { at: new Date().toISOString(), jars: (info.jars ?? []).map((j) => ({ sendId: j.sendId, balance: Math.floor(j.balance / 100), goal: Math.floor((j.goal ?? 0) / 100) })) };
     await db.insert(schema.settings).values({ key: CACHE_KEY, value }).onConflictDoUpdate({ target: schema.settings.key, set: { value } });
     return value;
   } catch { return cached ?? null; }
+}
+
+function pickJar(all: { jars: JarRow[] } | null, url: string, onlyIfSingle: boolean): JarRow | null {
+  if (!all || !url) return null;
+  const send = jarSendId(url);
+  return all.jars.find((j) => send && j.sendId?.endsWith(send)) ?? (onlyIfSingle && all.jars.length === 1 ? all.jars[0] : null);
 }
 
 export function splitPool(collected: number, goal: number, split: { first: number; second: number; third: number; mvp: number }): PrizeShare[] {
@@ -52,11 +60,16 @@ export async function getPrizePool(): Promise<PrizePool> {
   const t = await getCurrentTournament();
   const maxPlayers = (t?.settings.teamCount ?? 6) * (t?.settings.teamSize ?? s.teamSize);
   const [{ n }] = await db.select({ n: sql<number>`count(*)::int` }).from(schema.playerProfiles).where(eq(schema.playerProfiles.entryFeePaid, true));
-  const mono = cfg.jarUrl ? await monobankJar(cfg.jarUrl) : null;
-  const goal = cfg.goal || mono?.goal || cfg.entryFee * maxPlayers;
-  const collected = mono ? mono.balance : n * cfg.entryFee + cfg.extra;
+  const totals = await donationTotals();
+  const all = cfg.jarUrl || cfg.charityJarUrl ? await monobankJars() : null;
+  const prizeJar = pickJar(all, cfg.jarUrl, !cfg.charityJarUrl);
+  const charityJar = pickJar(all, cfg.charityJarUrl, false);
+  const goal = cfg.goal || prizeJar?.goal || cfg.entryFee * maxPlayers;
+  const collected = prizeJar ? prizeJar.balance : totals.players.total + cfg.extra;
   return { enabled: cfg.enabled, jarUrl: cfg.jarUrl, entryFee: cfg.entryFee, goal, collected, paidPlayers: n, maxPlayers,
-    source: mono ? 'monobank' : 'manual', updatedAt: mono?.at ?? null, shares: splitPool(collected, goal, cfg.split) };
+    source: prizeJar ? 'monobank' : 'manual', updatedAt: all?.at ?? null, shares: splitPool(collected, goal, cfg.split),
+    coinsPerUah: s.donations.coinsPerUah, spectatorMin: s.donations.spectatorMin, spectatorsEnabled: s.donations.spectatorsEnabled,
+    charity: { name: cfg.charityName, jarUrl: cfg.charityJarUrl, collected: charityJar ? charityJar.balance : totals.spectators.total, donors: totals.spectators.people, source: charityJar ? 'monobank' : 'manual' } };
 }
 
 export async function setEntryFeePaid(actor: Actor, playerId: string, paid: boolean) {

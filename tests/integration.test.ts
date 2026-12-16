@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { donationTotals, recordDonation, registerSpectator } from '@/server/donations';
 
 const TEST_DB = process.env.TEST_DATABASE_URL || 'postgres://postgres@127.0.0.1:5432/appex_test';
 process.env.DATABASE_URL = TEST_DB;
@@ -26,7 +27,7 @@ const admin = { id: null as string | null, name: 'test-admin' };
 let n = 0;
 const person = (team: string) => {
   n++;
-  return { fullName: `Player Number${n}`, email: `p${n}@appexoft.com`, nickname: `${team}_p${n}`, steamUrl: `https://steamcommunity.com/profiles/765611980000${String(10000 + n)}` };
+  return { fullName: `Player Number${n}`, email: `p${n}@appexoft.com`, nickname: `${team}_p${n}`, steamUrl: `https://steamcommunity.com/profiles/765611980000${String(10000 + n)}`, discord: `player${n}` };
 };
 const teamNames = ['Frostbite', 'Snowfall', 'Reindeer', 'Nutcracker'];
 const teamIds: string[] = [];
@@ -56,7 +57,7 @@ describe('registration and accounts', () => {
     await expect(reg.registerSolo({ ...person('dup2'), steamUrl: p.steamUrl, joinFreeAgents: false, avatarUrl: null })).rejects.toMatchObject({ code: 'steam_already_registered' });
   });
 
-  it('registers teams, verifies manually, approves with exactly one 1,000 APC welcome bonus', async () => {
+  it('registers teams, approves, and turns entry donations into AppexCoins (×2 per hryvnia)', async () => {
     for (const name of teamNames) {
       const players = Array.from({ length: 5 }, () => person(name.slice(0, 4)));
       const r = await reg.registerTeam({ teamName: name, tag: name.slice(0, 3).toUpperCase(), logoUrl: null, captainIndex: 0, players });
@@ -64,8 +65,11 @@ describe('registration and accounts', () => {
       teamIds.push(r.teamId);
       const members = await db.select().from(schema.teamMembers).where(eq(schema.teamMembers.teamId, r.teamId));
       for (const m of members) await reg.manualSteamDecision(admin, m.playerId, 'VERIFIED', 'Screenshot checked: 900 h', 900);
+      // First player donates before approval (coins wait for the account), the rest after.
+      await recordDonation(admin, { playerId: members[0].playerId, amount: 500 });
       const accounts = await reg.approveRegistration(admin, r.registrationId);
       expect(accounts).toHaveLength(5);
+      for (const m of members.slice(1)) await recordDonation(admin, { playerId: m.playerId, amount: 500 });
       expect(accounts[0].activationLink).toMatch(/\/activate\//);
     }
     await expect(reg.registerTeam({ teamName: 'frostbite', tag: 'FRB', logoUrl: null, captainIndex: 0, players: Array.from({ length: 5 }, () => person('x')) }))
@@ -73,8 +77,26 @@ describe('registration and accounts', () => {
     const wallets = await db.select().from(schema.wallets);
     expect(wallets).toHaveLength(20);
     expect(wallets.every((w) => w.balance === 1000)).toBe(true);
-    const bonuses = await db.select().from(schema.transactions).where(eq(schema.transactions.category, 'WELCOME_BONUS'));
+    const bonuses = await db.select().from(schema.transactions).where(eq(schema.transactions.category, 'DONATION_BONUS'));
     expect(bonuses).toHaveLength(20);
+    // A bigger donation tops up to ×2 of the total; repeating the sync pays nothing twice.
+    const m0 = (await db.select().from(schema.teamMembers).where(eq(schema.teamMembers.teamId, teamIds[3])))[4];
+    const extra = await recordDonation(admin, { playerId: m0.playerId, amount: 500 });
+    expect(extra.coins).toBe(1000);
+    const [p0] = await db.select().from(schema.playerProfiles).where(eq(schema.playerProfiles.id, m0.playerId));
+    const [w0] = await db.select().from(schema.wallets).where(eq(schema.wallets.userId, p0.userId!));
+    expect(w0.balance).toBe(2000);
+    // Spectator: account right away, coins after the donation; money counts as charity, not prize pool.
+    const fan = await registerSpectator({ fullName: 'Олена Глядачка', nickname: 'fan_olena', password: 'CheerLoud123' });
+    await expect(registerSpectator({ fullName: 'Інша', nickname: 'FAN_OLENA', password: 'CheerLoud123' })).rejects.toMatchObject({ code: 'nickname_taken' });
+    const d = await recordDonation(admin, { userId: fan.userId, amount: 250 });
+    expect(d.kind).toBe('SPECTATOR');
+    expect(d.coins).toBe(500);
+    const totals = await donationTotals();
+    expect(totals.spectators.total).toBe(250);
+    expect(totals.players.total).toBe(20 * 500 + 500);
+    const u = await login('fan_olena', 'CheerLoud123');
+    expect(u.id).toBe(fan.userId);
   });
 
   it('activation sets a password and allows login', async () => {
@@ -244,7 +266,7 @@ describe('fastcup parser', () => {
 describe('optional e-mail and test team', () => {
   it('registers without e-mail and creates a test team', async () => {
     await db.update(schema.tournaments).set({ status: 'REGISTRATION', registrationDeadline: null });
-    const r = await reg.registerSolo({ fullName: 'No Mail Person', email: '', nickname: 'nomail', steamUrl: 'https://steamcommunity.com/profiles/76561198099999991', joinFreeAgents: true, avatarUrl: null });
+    const r = await reg.registerSolo({ fullName: 'No Mail Person', email: '', nickname: 'nomail', steamUrl: 'https://steamcommunity.com/profiles/76561198099999991', discord: 'nomail', joinFreeAgents: true, avatarUrl: null });
     const [p] = await db.select().from(schema.playerProfiles).where(eq(schema.playerProfiles.id, r.playerId));
     expect(p.email).toMatch(/@no-email\.invalid$/);
     const team = await reg.createTestTeam(admin);

@@ -4,7 +4,7 @@ import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { db, schema } from '@/db';
 import type { Permission } from '@/lib/permissions';
-import { imageUrlSchema, nicknameSchema, soloRegistrationSchema } from '@/lib/validation';
+import { discordSchema, imageUrlSchema, nicknameSchema, soloRegistrationSchema } from '@/lib/validation';
 import { audit, type Actor } from '../audit';
 import type { UserContext } from '../auth/core';
 import { fail } from '../errors';
@@ -12,6 +12,7 @@ import * as people from '../people';
 import * as props from '../props';
 import { placeExpress } from '../express';
 import { setEntryFeePaid } from '../prizepool';
+import { recordDonation } from '../donations';
 import { adjustBalance, placePrediction } from '../predictions';
 import * as reg from '../registration';
 import { redeemReward, setRedemptionStatus, upsertReward } from '../rewards';
@@ -63,9 +64,11 @@ export const adminActions = {
     await db.transaction((tx) => audit(tx, c.actor, 'player.create', 'player', res.playerId, null, { nickname: input.nickname }));
     return res;
   }),
-  'player.update': action('players.manage', z.object({ id, fullName: z.string().trim().min(3).max(80).optional(), nickname: nicknameSchema.optional(), email: z.string().email().optional(), avatarUrl: imageUrlSchema, freeAgent: z.boolean().optional() }),
+  'player.update': action('players.manage', z.object({ id, fullName: z.string().trim().min(3).max(80).optional(), nickname: nicknameSchema.optional(), discord: discordSchema.optional().or(z.literal('').transform(() => undefined)), email: z.string().email().optional(), avatarUrl: imageUrlSchema, freeAgent: z.boolean().optional() }),
     ({ id: pid, ...patch }, c) => people.updatePlayerProfile(c.actor, pid, { ...patch, avatarUrl: patch.avatarUrl === undefined ? undefined : patch.avatarUrl || null })),
   'player.fee': action('players.manage', z.object({ playerId: id, paid: z.boolean() }), ({ playerId, paid }, c) => setEntryFeePaid(c.actor, playerId, paid)),
+  'donation.record': action('players.manage', z.object({ playerId: id.nullable().optional(), userId: id.nullable().optional(), amount: z.coerce.number().int().min(1).max(1_000_000), note: z.string().max(200).optional() }),
+    (input, c) => recordDonation(c.actor, input)),
   'steam.recheck': action('steam.verify', z.object({ playerId: id }), ({ playerId }, c) => reg.recheckSteam(c.actor, playerId)),
   'steam.review': action('steam.verify', z.object({ playerId: id, decision: z.enum(['VERIFIED', 'REJECTED']), note: reason, hours: z.number().int().min(0).max(100000).nullable() }),
     ({ playerId, decision, note, hours }, c) => reg.manualSteamDecision(c.actor, playerId, decision, note, hours)),

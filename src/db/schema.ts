@@ -28,7 +28,7 @@ export const matchStatus = pgEnum('match_status', ['UPCOMING', 'LIVE', 'COMPLETE
 export const mapSource = pgEnum('map_source', ['FASTCUP', 'MANUAL', 'FORFEIT']);
 export const txCategory = pgEnum('tx_category', [
   'WELCOME_BONUS', 'PREDICTION_STAKE', 'PREDICTION_PAYOUT', 'PREDICTION_REFUND',
-  'REWARD_REDEMPTION', 'REWARD_REFUND', 'ADMIN_ADJUSTMENT', 'CHALLENGE_REWARD',
+  'REWARD_REDEMPTION', 'REWARD_REFUND', 'ADMIN_ADJUSTMENT', 'CHALLENGE_REWARD', 'DONATION_BONUS',
 ]);
 export const predictionMarket = pgEnum('prediction_market', ['MATCH_WINNER', 'EXACT_SCORE', 'MAP_WINNER', 'CHAMPION', 'PROP']);
 export const predictionStatus = pgEnum('prediction_status', ['OPEN', 'WON', 'LOST', 'REFUNDED']);
@@ -45,6 +45,8 @@ export const users = pgTable('users', {
   mustChangePassword: boolean('must_change_password').notNull().default(true),
   status: userStatus('status').notNull().default('PENDING_ACTIVATION'),
   lang: text('lang').notNull().default('uk'),
+  spectator: boolean('spectator').notNull().default(false), // registered as a spectator (no player profile)
+  displayName: text('display_name'),                          // spectator's full name, to match donation comments
   lastLoginAt: ts('last_login_at'),
   createdAt: created(),
   updatedAt: updated(),
@@ -137,6 +139,7 @@ export const playerProfiles = pgTable('player_profiles', {
   fastcupIds: text('fastcup_ids').array().notNull().default(sql`'{}'::text[]`),
   freeAgent: boolean('free_agent').notNull().default(false),
   approved: boolean('approved').notNull().default(false),
+  discord: text('discord'), // Discord username, required for new registrations
   entryFeePaid: boolean('entry_fee_paid').notNull().default(false),
   entryFeePaidAt: timestamp('entry_fee_paid_at', { withTimezone: true }),
   createdAt: created(),
@@ -472,6 +475,21 @@ export const expressLegs = pgTable('express_legs', {
   pick: text('pick').notNull(),     // e.g. "PortuGays" or "Так"
   status: text('status').notNull().default('OPEN'), // OPEN | WON | LOST | VOID
 }, (t) => [uniqueIndex('express_one_leg_per_match').on(t.expressId, t.matchId), index('express_leg_match_idx').on(t.matchId), check('express_leg_status', sql`${t.status} in ('OPEN','WON','LOST','VOID')`)]);
+
+// Donations recorded by organisers from the monobank jars. Every hryvnia gives `coinsPerUah` AppexCoins.
+// PLAYER money goes to the prize pool, SPECTATOR money goes to charity.
+export const donations = pgTable('donations', {
+  id: id(),
+  kind: text('kind').notNull(), // PLAYER | SPECTATOR
+  userId: text('user_id').references(() => users.id),
+  playerId: text('player_id').references(() => playerProfiles.id),
+  amount: integer('amount').notNull(), // UAH
+  note: text('note'),
+  createdById: text('created_by_id').references(() => users.id),
+  createdAt: created(),
+}, (t) => [index('donation_user_idx').on(t.userId), index('donation_player_idx').on(t.playerId),
+  check('donation_amount_positive', sql`${t.amount} > 0`), check('donation_kind', sql`${t.kind} in ('PLAYER','SPECTATOR')`),
+  check('donation_owner', sql`${t.userId} is not null or ${t.playerId} is not null`)]);
 
 export const predictionSettlements = pgTable('prediction_settlements', {
   id: id(),
