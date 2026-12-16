@@ -94,6 +94,7 @@ export const en = {
     locks: 'Locks at match start', props: 'Fun bets', yes: 'Yes', no: 'No', void: 'Refunded', limits: 'Stake {min}–{max} APC', yourPick: 'Your pick', closed: 'Closed', prematch: 'Pre-match bet', liveLocks: 'Live odds follow the score. Bets close when a team needs 2 rounds to win the map and reopen if the score is levelled or the map goes to overtime', oddsChanged: 'Odds changed to {odds}. Review and confirm again.',
   },
   rewards: {
+    soonTitle: 'Rewards are coming soon', soonLead: 'The rewards shop opens a little later. Keep collecting AppexCoins — you will need them 🎁',
     title: 'Appexoft Rewards', lead: 'Trade AppexCoins for Appexoft merch and perks. Big items need organiser approval.', redeem: 'Redeem', redeemed: 'Redeemed',
     confirmTitle: 'Redeem {name}?', confirmText: '{price} APC will be deducted from your balance now. If the request is rejected, the coins are refunded.',
     stock: '{n} left', unlimited: 'In stock', outOfStock: 'Out of stock', needsApproval: 'Needs approval', requires: 'Requires', progress: '{pct}% of the way there',
@@ -270,6 +271,7 @@ export const uk: DeepPartialStrings<Dict> = {
     locks: 'Закривається на старті матчу', props: 'Фан-ставки', yes: 'Так', no: 'Ні', void: 'Повернено', limits: 'Ставка {min}–{max} APC', yourPick: 'Ваш вибір', closed: 'Закрито', prematch: 'Ставка до матчу', liveLocks: 'Коефіцієнти в лайві змінюються за рахунком. Ставки закриваються, коли команді лишається 2 раунди до перемоги на карті, і відкриваються знову, якщо рахунок зрівнявся або почався овертайм', oddsChanged: 'Коефіцієнт змінився на {odds}. Перевірте й підтвердіть ще раз.',
   },
   rewards: {
+    soonTitle: 'Нагороди з’являться згодом', soonLead: 'Магазин нагород відкриємо трохи пізніше. А поки збирайте AppexCoins — вони знадобляться 🎁',
     title: 'Appexoft Rewards', lead: 'Обмінюйте AppexCoins на мерч і бонуси Appexoft. Дорогі нагороди потребують схвалення організаторів.', redeem: 'Обміняти', redeemed: 'Обміняно',
     confirmTitle: 'Обміняти «{name}»?', confirmText: 'З балансу одразу спишеться {price} APC. Якщо запит відхилять, монети повернуться.',
     stock: 'Залишилось: {n}', unlimited: 'У наявності', outOfStock: 'Немає в наявності', needsApproval: 'Потрібне схвалення', requires: 'Умова', progress: 'Пройдено {pct}%',

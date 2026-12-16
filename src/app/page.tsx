@@ -197,6 +197,12 @@ export default async function Home() {
           </Panel>
         )}
 
+        {!L.settings.features.rewards && (
+          <Panel frost className="p-5 sm:p-6">
+            <SectionTitle title={t.nav.rewards} action={<Link href="/rewards" className="text-sm text-violet hover:underline">{t.common.seeAll}</Link>} />
+            <div className="tile flex items-center gap-3 p-3"><Gift className="size-6 flex-none text-gold" /><p className="text-sm text-mute">{t.rewards.soonLead}</p></div>
+          </Panel>
+        )}
         {L.settings.features.rewards && (
           <Panel frost className="p-5 sm:p-6">
             <SectionTitle title={t.home.christmas} action={<Link href="/rewards" className="text-sm text-violet hover:underline">{t.common.seeAll}</Link>} sub={t.home.christmasLead} />

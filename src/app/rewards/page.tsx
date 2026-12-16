@@ -8,7 +8,6 @@ import { getDict } from '@/i18n/server';
 import { fmtDate, fmtNum } from '@/lib/format';
 import { getCurrentUser } from '@/server/auth/current';
 import { getSettings } from '@/server/settings';
-import { notFound } from 'next/navigation';
 import { eligibility } from '@/server/rewards';
 import { ACHIEVEMENTS } from '@/server/stats/achievements';
 import { userEconomy } from '@/server/views';
@@ -18,8 +17,8 @@ export const metadata: Metadata = { title: 'Rewards' };
 export default async function RewardsPage() {
   const { t, f, lang } = await getDict();
   const user = await getCurrentUser();
-  // Hidden shop: visitors get a 404, organisers can still preview it.
-  if (!(await getSettings()).features.rewards && !(user && user.permissions.size > 0)) notFound();
+  // Shop switched off: the page stays, the rewards themselves are not shown yet.
+  const shopOpen = (await getSettings()).features.rewards;
   const rewards = await db.select().from(schema.rewards).where(eq(schema.rewards.active, true)).orderBy(asc(schema.rewards.sortOrder), asc(schema.rewards.price));
   const eco = user ? await userEconomy(user.id) : null;
   const balance = eco?.wallet?.balance ?? null;
@@ -34,7 +33,14 @@ export default async function RewardsPage() {
   return (
     <div className="space-y-8">
       <PageHeader title={t.rewards.title} lead={t.rewards.lead}>{balance != null && <span className="nums rounded-[10px] bg-gold/10 px-4 py-2 text-lg font-semibold text-gold">{fmtNum(balance, lang)} APC</span>}</PageHeader>
-      {groups.filter((g) => g.items.length).map((g) => (
+      {!shopOpen && (
+        <Panel frost className="flex flex-col items-center gap-3 px-6 py-14 text-center">
+          <Gift className="size-12 text-gold" />
+          <h2 className="display text-2xl font-semibold text-snow">{t.rewards.soonTitle}</h2>
+          <p className="max-w-[52ch] text-mute">{t.rewards.soonLead}</p>
+        </Panel>
+      )}
+      {shopOpen && groups.filter((g) => g.items.length).map((g) => (
         <section key={g.title}>
           <SectionTitle title={<span className="flex items-center gap-2">{g.items[0].christmasExclusive && <Snowflake className="size-5 text-frost" />}{g.title}</span>} />
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
