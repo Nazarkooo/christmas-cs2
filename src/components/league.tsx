@@ -17,6 +17,7 @@ export function matchTitle(m: { isFinal: boolean; isThirdPlace: boolean; stageTy
     const n = m.label?.match(/Round of (\d+)/)?.[1];
     return n ? t.tournament.roundOf.replace('{n}', n).replace('{h}', String(Number(n) / 2)) : m.label ?? t.tournament.playoffs;
   }
+  if (m.label && /^[A-H]$/.test(m.label)) return `${t.tournament.group} ${m.label}, ${t.tournament.round.toLowerCase()} ${m.round}`;
   return `${t.tournament.round} ${m.round}${m.label && /^\d+-\d+$/.test(m.label) ? ` (${m.label})` : ''}`;
 }
 

@@ -23,6 +23,7 @@ export const siteSettingsSchema = z.object({
     adr: z.number().min(0).max(5).default(0.6),
     map: z.number().min(0).max(5).default(0.7),
     rosterChange: z.number().min(0).max(5).default(0.3),
+    hours: z.number().min(0).max(5).default(1),
   }).default({}),
   awards: z.object({
     minMapsShare: z.number().min(0).max(1).default(0.5),

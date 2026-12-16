@@ -15,6 +15,13 @@
       "when": 1797373521962,
       "tag": "0001_invariants",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797381331010,
+      "tag": "0002_groups_props",
+      "breakpoints": true
     }
   ]
 }

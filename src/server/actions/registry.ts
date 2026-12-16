@@ -9,6 +9,7 @@ import { audit, type Actor } from '../audit';
 import type { UserContext } from '../auth/core';
 import { fail } from '../errors';
 import * as people from '../people';
+import * as props from '../props';
 import { adjustBalance, placePrediction } from '../predictions';
 import * as reg from '../registration';
 import { redeemReward, setRedemptionStatus, upsertReward } from '../rewards';
@@ -87,15 +88,19 @@ export const adminActions = {
 
   // Tournament
   'tournament.update': action('tournament.manage', z.object({
-    id, name: z.string().trim().min(3).max(80).optional(), format: z.enum(['SWISS_PLAYOFFS', 'ROUND_ROBIN_PLAYOFFS', 'ROUND_ROBIN', 'PLAYOFFS']).optional(),
+    id, name: z.string().trim().min(3).max(80).optional(), format: z.enum(['SWISS_PLAYOFFS', 'ROUND_ROBIN_PLAYOFFS', 'ROUND_ROBIN', 'PLAYOFFS', 'GROUPS_PLAYOFFS']).optional(),
     settings: tournamentSettingsSchema.optional(), registrationDeadline: optDate, startAt: optDate, playoffsAt: optDate, finalAt: optDate,
   }), ({ id: tid, ...patch }, c) => engine.updateTournament(c.actor, tid, patch as Parameters<typeof engine.updateTournament>[2])),
-  'tournament.new_edition': action('tournament.manage', z.object({ name: z.string().trim().min(3).max(80), edition: z.number().int().min(2000).max(3000), format: z.enum(['SWISS_PLAYOFFS', 'ROUND_ROBIN_PLAYOFFS', 'ROUND_ROBIN', 'PLAYOFFS']) }),
+  'tournament.new_edition': action('tournament.manage', z.object({ name: z.string().trim().min(3).max(80), edition: z.number().int().min(2000).max(3000), format: z.enum(['SWISS_PLAYOFFS', 'ROUND_ROBIN_PLAYOFFS', 'ROUND_ROBIN', 'PLAYOFFS', 'GROUPS_PLAYOFFS']) }),
     async (input, c) => {
       const cur = await requireCurrentTournament();
       return engine.createTournament(c.actor, { ...input, settings: cur.settings, registrationDeadline: null, startAt: null, playoffsAt: null, finalAt: null });
     }),
   'tournament.seeds': action('tournament.manage', z.object({ teamIds: z.array(id).min(2) }), ({ teamIds }, c) => engine.setSeeds(c.actor, teamIds)),
+  'groups.draw': action('tournament.manage', z.object({}), (_i, c) => engine.drawGroups(c.actor)),
+  'prop.resolve': action('matches.results', z.object({ propId: id, result: z.enum(['YES', 'NO', 'VOID']) }), ({ propId, result }, c) => props.resolveProp(c.actor, propId, result)),
+  'prop.save': action('matches.results', z.object({ id: id.nullable().optional(), matchId: id, titleEn: z.string().trim().min(3).max(120), titleUk: z.string().trim().min(3).max(120), oddsYes: z.coerce.number().min(1.01).max(50), oddsNo: z.coerce.number().min(1.01).max(50) }),
+    (input, c) => props.saveProp(c.actor, input)),
   'tournament.start': action('tournament.manage', z.object({}), (_i, c) => engine.startTournament(c.actor)),
   'swiss.confirm': action('tournament.manage', z.object({ round: z.number().int().min(1), override: z.boolean().default(false), pairings: z.array(z.object({ teamA: id, teamB: id, bo: z.number().int(), scheduledAt: optDate })).min(1) }),
     async ({ round, pairings, override }, c) => engine.confirmSwissRound(c.actor, (await requireCurrentTournament()).id, round, pairings.map((p) => ({ ...p, scheduledAt: p.scheduledAt ?? null })), override)),
@@ -147,7 +152,7 @@ async function myPlayer(userId: string) {
 }
 
 export const playerActions = {
-  'prediction.place': action(null, z.object({ matchId: id.nullable().optional(), market: z.enum(['MATCH_WINNER', 'EXACT_SCORE', 'MAP_WINNER', 'CHAMPION']), mapOrder: z.number().int().min(0).max(5).optional(), selection: z.string().min(1).max(64), stake: z.number().int(), expectedOdds: z.number().optional() }),
+  'prediction.place': action(null, z.object({ matchId: id.nullable().optional(), market: z.enum(['MATCH_WINNER', 'EXACT_SCORE', 'MAP_WINNER', 'CHAMPION', 'PROP']), mapOrder: z.number().int().min(0).max(5).optional(), propId: id.nullable().optional(), selection: z.string().min(1).max(64), stake: z.number().int(), expectedOdds: z.number().optional() }),
     async (input, c) => {
       const [w] = await db.select().from(schema.wallets).where(eq(schema.wallets.userId, c.user.id));
       if (!w) fail(403, 'wallet_not_found');

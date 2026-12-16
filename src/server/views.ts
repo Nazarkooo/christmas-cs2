@@ -14,7 +14,7 @@ import { loadTournamentData, mapRowsFor, type MatchFull, type TournamentData } f
 import { autoLockStartedMatches, groupStandings } from './tournament/engine';
 
 export type PlayerLite = { id: string; nickname: string; fullName: string; avatarUrl: string | null; teamId: string | null; teamName: string | null; teamTag: string | null; freeAgent: boolean; userId: string | null };
-export type TeamLite = { id: string; name: string; tag: string; logoUrl: string | null; seed: number | null; status: string };
+export type TeamLite = { id: string; name: string; tag: string; logoUrl: string | null; seed: number | null; status: string; groupLabel: string | null };
 
 const kyivDate = (d: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Kyiv' }).format(d);
 
@@ -30,7 +30,7 @@ export const league = cache(async () => {
   const forms = buildTeamForms(data);
   const standings = groupStandings(data);
   const power = powerRankings(data, aggs);
-  const teams: TeamLite[] = data.teams.map((t) => ({ id: t.id, name: t.name, tag: t.tag, logoUrl: t.logoUrl, seed: t.seed, status: t.status }));
+  const teams: TeamLite[] = data.teams.map((t) => ({ id: t.id, name: t.name, tag: t.tag, logoUrl: t.logoUrl, seed: t.seed, status: t.status, groupLabel: t.groupLabel }));
   const profiles = await db.select().from(schema.playerProfiles);
   const regs = await db.select({ playerId: schema.registrations.playerId, status: schema.registrations.status }).from(schema.registrations).where(eq(schema.registrations.tournamentId, tournament.id));
   const memberOf = new Map<string, string>();

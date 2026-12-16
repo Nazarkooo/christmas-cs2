@@ -10,7 +10,7 @@ import { Button, cx } from './ui/basic';
 import { burstConfetti, Input, Modal } from './ui/interactive';
 
 export type Option = { selection: string; label: string; odds: number; prob: number };
-export type MarketDef = { key: string; title: string; market: 'MATCH_WINNER' | 'EXACT_SCORE' | 'MAP_WINNER' | 'CHAMPION'; matchId: string | null; mapOrder?: number; options: Option[]; open: boolean; mine?: { selection: string; stake: number; odds: string; status: string } | null };
+export type MarketDef = { key: string; title: string; market: 'MATCH_WINNER' | 'EXACT_SCORE' | 'MAP_WINNER' | 'CHAMPION' | 'PROP'; matchId: string | null; mapOrder?: number; propId?: string; options: Option[]; open: boolean; mine?: { selection: string; stake: number; odds: string; status: string } | null };
 
 export function Markets({ markets, balance, limits, compact }: { markets: MarketDef[]; balance: number | null; limits: { min: number; max: number }; compact?: boolean }) {
   const { t, f, lang } = useI18n();
@@ -24,7 +24,7 @@ export function Markets({ markets, balance, limits, compact }: { markets: Market
     if (!pick) return;
     setBusy(true);
     try {
-      await act('prediction.place', { matchId: pick.m.matchId, market: pick.m.market, mapOrder: pick.m.mapOrder, selection: pick.o.selection, stake, expectedOdds: pick.o.odds });
+      await act('prediction.place', { matchId: pick.m.matchId, market: pick.m.market, mapOrder: pick.m.mapOrder, propId: pick.m.propId, selection: pick.o.selection, stake, expectedOdds: pick.o.odds });
       toast('ok', t.predict.placed); burstConfetti(); setPick(null); router.refresh();
     } catch (e) {
       const err = e as ApiError;

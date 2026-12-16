@@ -43,10 +43,23 @@ export async function seed(opts: { withRewards?: boolean } = {}) {
     }
   }
   const [t] = await db.select().from(schema.tournaments).limit(1);
+  if (t && t.status === 'REGISTRATION') {
+    // One-off upgrade before the start: groups format (max 6 teams) and Overpass instead of Train.
+    const stages = await db.select().from(schema.tournamentStages).where(eq(schema.tournamentStages.tournamentId, t.id));
+    const pool = t.settings.mapPool.map((m) => (m === 'Train' ? 'Overpass' : m));
+    const patch: Partial<typeof schema.tournaments.$inferInsert> = {};
+    if (!stages.length && t.format === 'SWISS_PLAYOFFS' && t.settings.teamCount === 8) {
+      patch.format = 'GROUPS_PLAYOFFS';
+      patch.settings = { ...t.settings, teamCount: 6, finalBo: 3, mapPool: [...new Set(pool)] };
+    } else if (t.settings.mapPool.includes('Train') && !t.settings.mapPool.includes('Overpass')) {
+      patch.settings = { ...t.settings, mapPool: pool };
+    }
+    if (Object.keys(patch).length) await db.update(schema.tournaments).set(patch).where(eq(schema.tournaments.id, t.id));
+  }
   if (!t) {
     await db.insert(schema.tournaments).values({
       name: 'Appexoft Christmas CS2 League', slug: 'appexoft-christmas-cs2-league-2026', edition: 2026, status: 'REGISTRATION',
-      format: 'SWISS_PLAYOFFS', isCurrent: true, settings: DEFAULT_SETTINGS,
+      format: 'GROUPS_PLAYOFFS', isCurrent: true, settings: DEFAULT_SETTINGS,
     });
   }
 }

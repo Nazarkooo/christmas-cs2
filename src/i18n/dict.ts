@@ -43,7 +43,8 @@ export const en = {
     round: 'Round', final: 'Grand Final', third: 'Third place', semi: 'Semi-final', quarter: 'Quarter-final', roundOf: 'Round of {n}', champion: 'Champion', schedule: 'Schedule', deadline: 'Registration deadline',
     start: 'First match', playoffStart: 'Playoffs', finalDate: 'Grand final', tieNote: 'Tie-breakers: wins, losses, Buchholz, round difference, map difference, head-to-head.',
     qualification: 'Qualification', bracketEmpty: 'The bracket is generated when the group stage ends.',
-    formats: { SWISS_PLAYOFFS: 'Swiss stage + playoffs', ROUND_ROBIN_PLAYOFFS: 'Round robin + playoffs', ROUND_ROBIN: 'Round robin', PLAYOFFS: 'Single elimination' },
+    formats: { SWISS_PLAYOFFS: 'Swiss stage + playoffs', ROUND_ROBIN_PLAYOFFS: 'Round robin + playoffs', ROUND_ROBIN: 'Round robin', PLAYOFFS: 'Single elimination', GROUPS_PLAYOFFS: 'Groups (everyone plays everyone) + playoffs' },
+    group: 'Group', groupsNote: 'Up to 4 teams play one group; 5–6 teams are drawn into two groups. Top teams go to the playoffs, crossed between groups.',
   },
   teams: { title: 'Teams', empty: 'No approved teams yet. Be the first to register a roster.', roster: 'Roster', captain: 'Captain', sub: 'Substitute', record: 'Record', avgRating: 'Avg rating', matches: 'Matches', invite: 'Invite free agent', invited: 'Invitation sent', pending: 'Awaiting approval' },
   players: { title: 'Players', empty: 'No players yet.', freeAgent: 'Free agent', steam: 'Steam profile', level: 'Level', rank: 'Tournament rank', noTeam: 'No team', achievements: 'Achievements', recent: 'Recent matches', compare: 'Compare' },
@@ -88,7 +89,7 @@ export const en = {
   predict: {
     winner: 'Match winner', exact: 'Exact score', map: 'Map {n} winner', champion: 'Champion', stake: 'Stake', odds: 'Odds', payout: 'Potential payout', profit: 'Potential profit',
     place: 'Place prediction', placed: 'Prediction placed', confirmTitle: 'Confirm prediction', confirmText: 'You stake {stake} APC on {pick} at {odds}. If it wins you receive {payout} APC.',
-    locks: 'Locks at match start', limits: 'Stake {min}–{max} APC', yourPick: 'Your pick', closed: 'Closed', oddsChanged: 'Odds changed to {odds}. Review and confirm again.',
+    locks: 'Locks at match start', props: 'Fun bets', yes: 'Yes', no: 'No', limits: 'Stake {min}–{max} APC', yourPick: 'Your pick', closed: 'Closed', oddsChanged: 'Odds changed to {odds}. Review and confirm again.',
   },
   rewards: {
     title: 'Appexoft Rewards', lead: 'Trade AppexCoins for Appexoft merch and perks. Big items need organiser approval.', redeem: 'Redeem', redeemed: 'Redeemed',
@@ -158,7 +159,7 @@ export const en = {
     fastcup_not_finished: 'The FastCup match is not finished.', invalid_score: 'Not a valid CS2 score (13-x or overtime).', fastcup_duplicate: 'This FastCup map was already imported.',
     all_maps_entered: 'All maps of this series are entered.', invalid_stat: 'Check the numbers for {nick}.', player_not_in_team: 'This player is not in that team.',
     format_locked: 'The format cannot change after the start.', forbidden_self: 'You cannot change your own roles.', last_super_admin: 'Keep at least one Super Admin.',
-    vote_closed: 'Voting is closed.', vote_self: 'You cannot vote for yourself.', image_invalid: 'Use an https image link or upload a PNG, JPG or SVG.', image_too_large: 'The image is too large (max 300 KB).',
+    vote_closed: 'Voting is closed.', groups_not_drawn: 'Run the group draw first.', format_not_groups: 'Group draw is only for the groups format.', vote_self: 'You cannot vote for yourself.', image_invalid: 'Use an https image link or upload a PNG, JPG or SVG.', image_too_large: 'The image is too large (max 300 KB).',
   },
   admin: {
     title: 'Admin', overview: 'Overview', registrations: 'Registrations', players: 'Players', teams: 'Teams', freeAgents: 'Free agents', tournament: 'Tournament', matches: 'Matches',
@@ -213,7 +214,8 @@ export const uk: DeepPartialStrings<Dict> = {
     round: 'Раунд', final: 'Гранд-фінал', third: 'Матч за 3 місце', semi: 'Півфінал', quarter: 'Чвертьфінал', roundOf: '1/{h} фіналу', champion: 'Чемпіон', schedule: 'Розклад', deadline: 'Кінець реєстрації',
     start: 'Перший матч', playoffStart: 'Плей-офф', finalDate: 'Гранд-фінал', tieNote: 'Тайбрейки: перемоги, поразки, Бухгольц, різниця раундів, різниця мап, особиста зустріч.',
     qualification: 'Кваліфікація', bracketEmpty: 'Сітку сформуємо після групового етапу.',
-    formats: { SWISS_PLAYOFFS: 'Швейцарка + плей-офф', ROUND_ROBIN_PLAYOFFS: 'Кругова система + плей-офф', ROUND_ROBIN: 'Кругова система', PLAYOFFS: 'Олімпійська система' },
+    formats: { SWISS_PLAYOFFS: 'Швейцарка + плей-офф', ROUND_ROBIN_PLAYOFFS: 'Кругова система + плей-офф', ROUND_ROBIN: 'Кругова система', PLAYOFFS: 'Олімпійська система', GROUPS_PLAYOFFS: 'Групи (кожен з кожним) + плей-офф' },
+    group: 'Група', groupsNote: 'До 4 команд грають однією групою; 5–6 команд жеребкуванням діляться на дві групи. Найкращі виходять у плей-офф навхрест.',
   },
   teams: { title: 'Команди', empty: 'Схвалених команд поки немає. Зареєструйте склад першими.', roster: 'Склад', captain: 'Капітан', sub: 'Запасний', record: 'Баланс', avgRating: 'Сер. рейтинг', matches: 'Матчі', invite: 'Запросити вільного гравця', invited: 'Запрошення надіслано', pending: 'Очікує схвалення' },
   players: { title: 'Гравці', empty: 'Гравців поки немає.', freeAgent: 'Вільний гравець', steam: 'Профіль Steam', level: 'Рівень', rank: 'Місце в рейтингу', noTeam: 'Без команди', achievements: 'Досягнення', recent: 'Останні матчі', compare: 'Порівняти' },
@@ -258,7 +260,7 @@ export const uk: DeepPartialStrings<Dict> = {
   predict: {
     winner: 'Переможець матчу', exact: 'Точний рахунок', map: 'Переможець мапи {n}', champion: 'Чемпіон', stake: 'Ставка', odds: 'Коефіцієнт', payout: 'Можлива виплата', profit: 'Можливий прибуток',
     place: 'Зробити прогноз', placed: 'Прогноз прийнято', confirmTitle: 'Підтвердіть прогноз', confirmText: 'Ви ставите {stake} APC на «{pick}» з коефіцієнтом {odds}. Якщо прогноз зіграє, отримаєте {payout} APC.',
-    locks: 'Закривається на старті матчу', limits: 'Ставка {min}–{max} APC', yourPick: 'Ваш вибір', closed: 'Закрито', oddsChanged: 'Коефіцієнт змінився на {odds}. Перевірте й підтвердіть ще раз.',
+    locks: 'Закривається на старті матчу', props: 'Фан-ставки', yes: 'Так', no: 'Ні', limits: 'Ставка {min}–{max} APC', yourPick: 'Ваш вибір', closed: 'Закрито', oddsChanged: 'Коефіцієнт змінився на {odds}. Перевірте й підтвердіть ще раз.',
   },
   rewards: {
     title: 'Appexoft Rewards', lead: 'Обмінюйте AppexCoins на мерч і бонуси Appexoft. Дорогі нагороди потребують схвалення організаторів.', redeem: 'Обміняти', redeemed: 'Обміняно',
@@ -328,7 +330,7 @@ export const uk: DeepPartialStrings<Dict> = {
     fastcup_not_finished: 'Матч на FastCup ще не завершено.', invalid_score: 'Неможливий рахунок CS2 (13-x або овертайм).', fastcup_duplicate: 'Цю мапу FastCup уже імпортовано.',
     all_maps_entered: 'Усі мапи серії вже внесено.', invalid_stat: 'Перевірте цифри для {nick}.', player_not_in_team: 'Цього гравця немає в цій команді.',
     format_locked: 'Після старту формат змінювати не можна.', forbidden_self: 'Не можна змінювати власні ролі.', last_super_admin: 'Має залишитися хоча б один Super Admin.',
-    vote_closed: 'Голосування закрито.', vote_self: 'Не можна голосувати за себе.', image_invalid: 'Використайте https-посилання або завантажте PNG, JPG чи SVG.', image_too_large: 'Зображення завелике (до 300 КБ).',
+    vote_closed: 'Голосування закрито.', groups_not_drawn: 'Спершу проведіть жеребкування груп.', format_not_groups: 'Жеребкування груп — лише для формату з групами.', vote_self: 'Не можна голосувати за себе.', image_invalid: 'Використайте https-посилання або завантажте PNG, JPG чи SVG.', image_too_large: 'Зображення завелике (до 300 КБ).',
   },
   admin: {
     title: 'Адмінка', overview: 'Огляд', registrations: 'Заявки', players: 'Гравці', teams: 'Команди', freeAgents: 'Вільні гравці', tournament: 'Турнір', matches: 'Матчі',

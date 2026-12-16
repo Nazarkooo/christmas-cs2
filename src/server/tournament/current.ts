@@ -14,7 +14,7 @@ export async function requireCurrentTournament(ex: Executor = db) {
 }
 
 export const DEFAULT_SETTINGS = {
-  teamCount: 8, teamSize: 5, swissRounds: 3, swissWinsToQualify: 2, swissLossesToEliminate: 2, qualificationSlots: 4,
-  groupBo: 1, decidingBo: 3, playoffBo: 3, finalBo: 5, thirdPlaceMatch: true,
-  mapPool: ['Mirage', 'Inferno', 'Dust II', 'Nuke', 'Ancient', 'Anubis', 'Train'],
+  teamCount: 6, teamSize: 5, swissRounds: 3, swissWinsToQualify: 2, swissLossesToEliminate: 2, qualificationSlots: 4,
+  groupBo: 1, decidingBo: 3, playoffBo: 3, finalBo: 3, thirdPlaceMatch: true,
+  mapPool: ['Mirage', 'Inferno', 'Dust II', 'Nuke', 'Ancient', 'Anubis', 'Overpass'],
 };

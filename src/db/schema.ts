@@ -21,7 +21,7 @@ export const reviewStatus = pgEnum('review_status', ['PENDING', 'APPROVED', 'REJ
 export const teamStatus = pgEnum('team_status', ['PENDING', 'APPROVED', 'REJECTED', 'DISQUALIFIED']);
 export const memberRole = pgEnum('member_role', ['STARTER', 'SUBSTITUTE']);
 export const tournamentStatus = pgEnum('tournament_status', ['DRAFT', 'REGISTRATION', 'ONGOING', 'COMPLETED']);
-export const tournamentFormat = pgEnum('tournament_format', ['SWISS_PLAYOFFS', 'ROUND_ROBIN_PLAYOFFS', 'ROUND_ROBIN', 'PLAYOFFS']);
+export const tournamentFormat = pgEnum('tournament_format', ['SWISS_PLAYOFFS', 'ROUND_ROBIN_PLAYOFFS', 'ROUND_ROBIN', 'PLAYOFFS', 'GROUPS_PLAYOFFS']);
 export const stageType = pgEnum('stage_type', ['SWISS', 'ROUND_ROBIN', 'PLAYOFF']);
 export const stageStatus = pgEnum('stage_status', ['PENDING', 'ACTIVE', 'COMPLETED']);
 export const matchStatus = pgEnum('match_status', ['UPCOMING', 'LIVE', 'COMPLETED', 'POSTPONED', 'CANCELLED']);
@@ -30,7 +30,7 @@ export const txCategory = pgEnum('tx_category', [
   'WELCOME_BONUS', 'PREDICTION_STAKE', 'PREDICTION_PAYOUT', 'PREDICTION_REFUND',
   'REWARD_REDEMPTION', 'REWARD_REFUND', 'ADMIN_ADJUSTMENT', 'CHALLENGE_REWARD',
 ]);
-export const predictionMarket = pgEnum('prediction_market', ['MATCH_WINNER', 'EXACT_SCORE', 'MAP_WINNER', 'CHAMPION']);
+export const predictionMarket = pgEnum('prediction_market', ['MATCH_WINNER', 'EXACT_SCORE', 'MAP_WINNER', 'CHAMPION', 'PROP']);
 export const predictionStatus = pgEnum('prediction_status', ['OPEN', 'WON', 'LOST', 'REFUNDED']);
 export const redemptionStatus = pgEnum('redemption_status', ['PENDING', 'APPROVED', 'REJECTED', 'PROCESSING', 'DELIVERED']);
 export const syncProvider = pgEnum('sync_provider', ['STEAM', 'FASTCUP', 'EMAIL']);
@@ -149,6 +149,7 @@ export const teams = pgTable('teams', {
   captainId: text('captain_id').references(() => playerProfiles.id),
   status: teamStatus('status').notNull().default('PENDING'),
   seed: integer('seed'),
+  groupLabel: text('group_label'),
   createdAt: created(),
 }, (t) => [uniqueIndex('team_name_lower_idx').on(t.tournamentId, sql`lower(${t.name})`)]);
 
@@ -408,6 +409,7 @@ export const predictions = pgTable('predictions', {
   market: predictionMarket('market').notNull(),
   mapOrder: integer('map_order').notNull().default(0),
   selection: text('selection').notNull(),
+  propId: text('prop_id'),
   odds: numeric('odds', { precision: 6, scale: 2 }).notNull(),
   stake: integer('stake').notNull(),
   potentialPayout: integer('potential_payout').notNull(),
@@ -415,10 +417,26 @@ export const predictions = pgTable('predictions', {
   stakeTransactionId: text('stake_transaction_id').references(() => transactions.id),
   createdAt: created(),
 }, (t) => [
-  uniqueIndex('one_prediction_per_market').on(t.userId, t.tournamentId, sql`coalesce(${t.matchId}, '')`, t.market, t.mapOrder),
+  uniqueIndex('one_prediction_per_market_v2').on(t.userId, t.tournamentId, sql`coalesce(${t.matchId}, '')`, t.market, t.mapOrder, sql`coalesce(${t.propId}, '')`),
   index('pred_match_idx').on(t.matchId),
   check('pred_stake_positive', sql`${t.stake} > 0`),
 ]);
+
+// Fun "bookmaker" markets on a match (knife kill, Zeus kill, burned in a molotov…). Yes/No with fixed odds.
+// Rules with data (ace, overtime, 16+ kills) settle automatically; the rest are settled by an admin.
+export const matchProps = pgTable('match_props', {
+  id: id(),
+  matchId: text('match_id').notNull().references(() => matches.id, { onDelete: 'cascade' }),
+  key: text('key').notNull(),
+  titleEn: text('title_en').notNull(),
+  titleUk: text('title_uk').notNull(),
+  oddsYes: numeric('odds_yes', { precision: 6, scale: 2 }).notNull(),
+  oddsNo: numeric('odds_no', { precision: 6, scale: 2 }).notNull(),
+  auto: text('auto'), // ace | overtime | bigfrag | null (manual)
+  result: text('result'), // YES | NO | VOID
+  settledAt: ts('settled_at'),
+  createdAt: created(),
+}, (t) => [uniqueIndex('match_prop_key_idx').on(t.matchId, t.key)]);
 
 export const predictionSettlements = pgTable('prediction_settlements', {
   id: id(),

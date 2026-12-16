@@ -39,7 +39,7 @@ beforeAll(async () => {
   await seed();
   const [u] = await db.insert(schema.users).values({ username: 'root', email: 'root@appexoft.com', status: 'ACTIVE' }).returning();
   admin.id = u.id;
-  await db.update(schema.tournaments).set({ settings: { teamCount: 4, teamSize: 5, swissRounds: 2, swissWinsToQualify: 2, swissLossesToEliminate: 2, qualificationSlots: 2, groupBo: 1, decidingBo: 1, playoffBo: 1, finalBo: 3, thirdPlaceMatch: false, mapPool: ['Mirage'] } });
+  await db.update(schema.tournaments).set({ format: 'SWISS_PLAYOFFS', settings: { teamCount: 4, teamSize: 5, swissRounds: 2, swissWinsToQualify: 2, swissLossesToEliminate: 2, qualificationSlots: 2, groupBo: 1, decidingBo: 1, playoffBo: 1, finalBo: 3, thirdPlaceMatch: false, mapPool: ['Mirage'] } });
 });
 afterAll(async () => { await getPool().end(); });
 
@@ -261,5 +261,67 @@ describe('login by nickname', () => {
     await consumeAuthToken(token, 'NickLogin1234');
     const u = await login(p.nickname.toUpperCase(), 'NickLogin1234');
     expect(u.id).toBe(p.userId);
+  });
+});
+
+describe('groups format, draw and fun bets', () => {
+  it('draws two groups for 6 teams, plays round robin per group, crosses into playoffs and settles props', async () => {
+    const t = await engine.createTournament(admin, { name: 'Groups Cup', edition: 2027, format: 'GROUPS_PLAYOFFS', registrationDeadline: null, startAt: null, playoffsAt: null, finalAt: null,
+      settings: { teamCount: 6, teamSize: 5, swissRounds: 3, swissWinsToQualify: 2, swissLossesToEliminate: 2, qualificationSlots: 4, groupBo: 1, decidingBo: 1, playoffBo: 1, finalBo: 1, thirdPlaceMatch: false, mapPool: ['Overpass'] } });
+    const ids: string[] = [];
+    for (let i = 0; i < 6; i++) {
+      const team = await reg.createTestTeam(admin);
+      const [r] = await db.select().from(schema.registrations).where(eq(schema.registrations.teamId, team.id));
+      await reg.approveRegistration(admin, r.id);
+      ids.push(team.id);
+    }
+    await expect(engine.startTournament(admin)).rejects.toMatchObject({ code: 'groups_not_drawn' });
+    await engine.drawGroups(admin);
+    const teams = await db.select().from(schema.teams).where(eq(schema.teams.tournamentId, t.id));
+    const sizes = ['A', 'B'].map((g) => teams.filter((x) => x.groupLabel === g).length);
+    expect(sizes).toEqual([3, 3]);
+    await engine.startTournament(admin);
+    let data = await loadTournamentData(t.id);
+    expect(data.matches).toHaveLength(6); // 3 per group
+    for (const m of data.matches) {
+      const ga = teams.find((x) => x.id === m.teamAId)!.groupLabel, gb = teams.find((x) => x.id === m.teamBId)!.groupLabel;
+      expect(ga).toBe(gb);
+      expect(m.label).toBe(ga);
+      expect(m.props.length).toBeGreaterThanOrEqual(6);
+    }
+    // A fun bet on the first match.
+    const [bettor] = await db.select().from(schema.wallets).where(sql`${schema.wallets.balance} >= 100`).limit(1);
+    const m0 = data.matches[0];
+    const knife = m0.props.find((p) => p.key === 'knife')!;
+    const bet = await preds.placePrediction(bettor.userId, t.id, { matchId: m0.id, market: 'PROP', propId: knife.id, selection: 'YES', stake: 100 });
+    expect(Number(bet.odds)).toBeCloseTo(Number(knife.oddsYes));
+    const nicks = (teamId: string) => data.teams.find((x) => x.id === teamId)!.members.map((mm) => mm.player);
+    for (const m of data.matches) {
+      const stats = [...nicks(m.teamAId!).map((p) => ({ p, side: 'A' as const })), ...nicks(m.teamBId!).map((p) => ({ p, side: 'B' as const }))]
+        .map(({ p, side }, i) => ({ playerId: p.id, side, nick: p.nickname, kills: side === 'A' ? 26 : 9, deaths: 12, assists: 3, adr: 80, hsPct: 45, multiKills: [0, 0, 1, 2, 5], clutchesWon: i % 2 }));
+      await ingest.addManualMap(admin, m.id, { mapName: 'Overpass', scoreA: 13, scoreB: 9, stats });
+      await engine.confirmResult(admin, m.id);
+    }
+    const props = await db.select().from(schema.matchProps).where(eq(schema.matchProps.matchId, m0.id));
+    expect(props.find((p) => p.key === 'bigfrag')!.result).toBe('YES');
+    expect(props.find((p) => p.key === 'overtime')!.result).toBe('NO');
+    expect(props.find((p) => p.key === 'ace')!.result).toBe('NO');
+    expect(props.find((p) => p.key === 'knife')!.result).toBeNull(); // waits for an admin
+    const { resolveProp } = await import('@/server/props');
+    const before = (await db.select().from(schema.wallets).where(eq(schema.wallets.userId, bettor.userId)))[0].balance;
+    await resolveProp(admin, knife.id, 'YES');
+    const after = (await db.select().from(schema.wallets).where(eq(schema.wallets.userId, bettor.userId)))[0].balance;
+    expect(after - before).toBe(bet.potentialPayout);
+    // Match-winner settlement must not touch prop bets.
+    const [settledBet] = await db.select().from(schema.predictions).where(eq(schema.predictions.id, bet.id));
+    expect(settledBet.status).toBe('WON');
+    await engine.generatePlayoffs(admin, t.id);
+    data = await loadTournamentData(t.id);
+    const semis = data.matches.filter((m) => m.stage.type === 'PLAYOFF' && m.round === 1);
+    expect(semis).toHaveLength(2);
+    for (const s of semis) {
+      const ga = teams.find((x) => x.id === s.teamAId)!.groupLabel, gb = teams.find((x) => x.id === s.teamBId)!.groupLabel;
+      expect(ga).not.toBe(gb); // crossed: A1–B2, B1–A2
+    }
   });
 });

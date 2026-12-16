@@ -9,9 +9,10 @@ export type TeamForm = {
   mapRecord: Record<string, { played: number; wins: number }>;
   h2h: Record<string, { played: number; wins: number }>;
   rosterChanged: boolean;
+  avgHours?: number | null;          // average CS2 hours (Steam) of the active roster
 };
 
-export type Weights = { winRate: number; form: number; headToHead: number; rating: number; kd: number; adr: number; map: number; rosterChange: number };
+export type Weights = { winRate: number; form: number; headToHead: number; rating: number; kd: number; adr: number; map: number; rosterChange: number; hours?: number };
 
 const logit = (p: number) => Math.log(p / (1 - p));
 const clampP = (p: number) => Math.min(0.92, Math.max(0.08, p));
@@ -38,6 +39,12 @@ export function mapWinProbability(A: TeamForm, B: TeamForm, w: Weights, mapName?
   if (mapName) {
     const a = A.mapRecord[mapName], b = B.mapRecord[mapName];
     diff += w.map * (logit(smooth(a?.wins ?? 0, a?.played ?? 0)) - logit(smooth(b?.wins ?? 0, b?.played ?? 0)));
+  }
+  // Experience prior from Steam hours: decides the first matches, then fades as real results arrive.
+  if (A.avgHours && B.avgHours) {
+    const games = Math.min(A.played, B.played);
+    const fade = games === 0 ? 1 : games === 1 ? 0.45 : games === 2 ? 0.25 : 0.12;
+    diff += (w.hours ?? 1) * fade * Math.log(Math.max(100, A.avgHours) / Math.max(100, B.avgHours)) * 1.1;
   }
   if (A.rosterChanged) diff -= w.rosterChange * 0.5;
   if (B.rosterChanged) diff += w.rosterChange * 0.5;
@@ -74,5 +81,6 @@ export function championProbabilities(strengths: { teamId: string; strength: num
 }
 
 export function teamStrength(t: TeamForm) {
-  return logit(smooth(t.wins, t.played)) * 0.8 + logit(formScore(t.recent)) * 0.4 + (t.avgRating != null ? (t.avgRating - 1) * 3 : 0);
+  const hours = t.avgHours ? Math.log(Math.max(100, t.avgHours) / 1500) * (t.played ? 0.3 : 0.8) : 0;
+  return logit(smooth(t.wins, t.played)) * 0.8 + logit(formScore(t.recent)) * 0.4 + (t.avgRating != null ? (t.avgRating - 1) * 3 : 0) + hours;
 }

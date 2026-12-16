@@ -115,6 +115,24 @@ export default async function MatchAdmin({ params }: { params: Promise<{ id: str
         {m.mvpPlayerId && <p className="mt-3 text-sm text-mute">MVP: <span className="text-snow">{L.playerById.get(m.mvpPlayerId)?.nickname}</span> {m.mvpApproved ? <Badge tone="win">approved</Badge> : <Badge>auto</Badge>}</p>}
       </Panel>
 
+      <Panel className="p-5">
+        <SectionTitle title={t.predict.props} sub={tr(lang, 'Ace, overtime and 25+ kills settle automatically on confirm. Knife, Zeus, molotov and custom bets — set the outcome here after watching the demo.', 'Ейс, овертайм і 25+ кілів розраховуються автоматично при підтвердженні. Ніж, зевс, молотов і власні — виставте результат тут після перегляду демки.')} />
+        <ul className="divide-y divide-white/5">{m.props.map((p) => (
+          <li key={p.id} className="flex flex-wrap items-center gap-3 py-2.5">
+            <span className="min-w-0 flex-1 text-sm">{lang === 'uk' ? p.titleUk : p.titleEn} <span className="nums text-mute">· {t.predict.yes} {Number(p.oddsYes).toFixed(2)} / {t.predict.no} {Number(p.oddsNo).toFixed(2)}</span>{p.auto && <Badge>auto</Badge>}</span>
+            {p.result ? <Badge tone={p.result === 'YES' ? 'win' : p.result === 'NO' ? 'loss' : 'neutral'}>{p.result === 'YES' ? t.predict.yes : p.result === 'NO' ? t.predict.no : 'VOID'}</Badge> : (
+              <span className="flex gap-1.5">
+                <AdminAction action="prop.resolve" payload={{ propId: p.id, result: 'YES' }} label={t.predict.yes} confirm={tr(lang, 'Pays out every YES bet.', 'Виплатить усім, хто ставив «Так».')} />
+                <AdminAction action="prop.resolve" payload={{ propId: p.id, result: 'NO' }} label={t.predict.no} confirm={tr(lang, 'Pays out every NO bet.', 'Виплатить усім, хто ставив «Ні».')} />
+                <AdminAction action="prop.resolve" payload={{ propId: p.id, result: 'VOID' }} label={tr(lang, 'Void', 'Повернути')} variant="quiet" confirm={tr(lang, 'Refunds all stakes.', 'Поверне всі ставки.')} />
+                <AdminAction action="prop.save" payload={{ id: p.id, matchId: m.id }} label={tr(lang, 'Edit', 'Змінити')} variant="quiet" initial={{ titleUk: p.titleUk, titleEn: p.titleEn, oddsYes: Number(p.oddsYes), oddsNo: Number(p.oddsNo) }}
+                  fields={[{ name: 'titleUk', label: 'Назва (UA)', required: true }, { name: 'titleEn', label: 'Title (EN)', required: true }, { name: 'oddsYes', label: t.predict.yes, type: 'number', cast: 'number' }, { name: 'oddsNo', label: t.predict.no, type: 'number', cast: 'number' }]} />
+              </span>)}
+          </li>))}</ul>
+        {!closed && <div className="mt-3"><AdminAction action="prop.save" payload={{ matchId: m.id }} label={tr(lang, 'Add a fun bet', 'Додати фан-ставку')} initial={{ titleUk: '', titleEn: '', oddsYes: 2, oddsNo: 1.7 }}
+          fields={[{ name: 'titleUk', label: 'Назва (UA)', required: true }, { name: 'titleEn', label: 'Title (EN)', required: true }, { name: 'oddsYes', label: t.predict.yes, type: 'number', cast: 'number' }, { name: 'oddsNo', label: t.predict.no, type: 'number', cast: 'number' }]} /></div>}
+      </Panel>
+
       {logs.length > 0 && (
         <Panel className="p-5"><SectionTitle title={t.admin.integrations} />
           <ul className="space-y-1 text-xs">{logs.map((l) => <li key={l.id} className="flex gap-2"><Badge tone={l.status === 'SUCCESS' ? 'win' : l.status === 'ERROR' ? 'loss' : 'neutral'}>{l.status}</Badge><span className="text-mute">{fmtDate(l.createdAt, lang)}</span><span className="truncate">{l.message}</span></li>)}</ul>

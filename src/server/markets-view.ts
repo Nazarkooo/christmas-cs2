@@ -28,5 +28,11 @@ export function matchMarketDefs(L: League, m: MatchFull, t: Dict, mine: (typeof 
   if (m.bo > 1) for (const mp of mk.maps) {
     defs.push({ key: `${m.id}:m${mp.mapOrder}`, title: format(t.predict.map, { n: mp.mapOrder }) + (mp.mapName ? ` (${mp.mapName})` : ''), market: 'MAP_WINNER', matchId: m.id, mapOrder: mp.mapOrder, open: mk.open, mine: my('MAP_WINNER', mp.mapOrder), options: mp.options.map((o) => ({ ...o, label: name(o.selection) })) });
   }
+  for (const pr of mk.props) {
+    const mineP = mine.find((x) => x.propId === pr.id);
+    defs.push({ key: `${m.id}:p:${pr.id}`, title: `${t.predict.props}: ${t.predict.yes === 'Так' ? pr.titleUk : pr.titleEn}`, market: 'PROP', matchId: m.id, propId: pr.id,
+      open: mk.open && !pr.result, mine: mineP ? { selection: mineP.selection, stake: mineP.stake, odds: mineP.odds, status: mineP.status } : null,
+      options: pr.options.map((o) => ({ selection: o.selection, label: o.selection === 'YES' ? t.predict.yes : t.predict.no, odds: o.odds, prob: 1 / o.odds })) });
+  }
   return defs;
 }

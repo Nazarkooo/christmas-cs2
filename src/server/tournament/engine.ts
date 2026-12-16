@@ -7,6 +7,7 @@ import { activity, notify } from '../notify';
 import { buildTeamForms, marketsFor, refundMatchPredictions, settleChampionPredictions, settleMatchPredictions } from '../predictions';
 import { getSettings } from '../settings';
 import { refreshDerived } from '../stats/derived';
+import { addDefaultProps, autoSettleProps } from '../props';
 import { DEFAULT_SETTINGS, requireCurrentTournament } from './current';
 import { loadTournamentData, playedFromMatches, seriesSummary, teamName, type TournamentData } from './data';
 import {
@@ -29,7 +30,7 @@ export function groupStage(data: TournamentData) {
 }
 
 // Standings of the group stage (Swiss or round robin).
-export function groupStandings(data: TournamentData): { type: 'SWISS' | 'ROUND_ROBIN'; rows: StandingRow[]; roundsPlayed: number; finished: boolean } | null {
+export function groupStandings(data: TournamentData): { type: 'SWISS' | 'ROUND_ROBIN'; rows: StandingRow[]; groups?: { label: string; rows: StandingRow[] }[]; roundsPlayed: number; finished: boolean } | null {
   const stage = groupStage(data);
   if (!stage) return null;
   const matches = data.matches.filter((m) => m.stageId === stage.id && m.status !== 'CANCELLED');
@@ -42,8 +43,43 @@ export function groupStandings(data: TournamentData): { type: 'SWISS' | 'ROUND_R
     const rows = swissStandings(teams, played, swissCfg(data.tournament.settings), roundsPlayed);
     return { type: 'SWISS', rows, roundsPlayed, finished: swissFinished(rows) && matches.every((m) => m.result) };
   }
-  const rows = roundRobinStandings(teams, played);
-  return { type: 'ROUND_ROBIN', rows, roundsPlayed: Math.max(0, ...matches.filter((m) => m.result).map((m) => m.round)), finished: matches.length > 0 && matches.every((m) => m.result) };
+  const roundsPlayed = Math.max(0, ...matches.filter((m) => m.result).map((m) => m.round));
+  const finished = matches.length > 0 && matches.every((m) => m.result);
+  const labels = [...new Set(data.teams.filter((t) => t.status === 'APPROVED' && t.groupLabel).map((t) => t.groupLabel!))].sort();
+  if (labels.length > 1) {
+    const groups = labels.map((label) => {
+      const ids = new Set(data.teams.filter((t) => t.groupLabel === label).map((t) => t.id));
+      return { label, rows: roundRobinStandings(teams.filter((t) => ids.has(t.id)), played.filter((m) => ids.has(m.teamA) && ids.has(m.teamB))) };
+    });
+    return { type: 'ROUND_ROBIN', rows: groups.flatMap((g) => g.rows), groups, roundsPlayed, finished };
+  }
+  return { type: 'ROUND_ROBIN', rows: roundRobinStandings(teams, played), roundsPlayed, finished };
+}
+
+// Group draw for the groups format: up to 4 teams play one group, more teams are split into two random groups.
+export async function drawGroups(actor: Actor) {
+  const t = await requireCurrentTournament();
+  if (t.status === 'ONGOING' || t.status === 'COMPLETED') fail(400, 'already_started');
+  if (t.format !== 'GROUPS_PLAYOFFS') fail(400, 'format_not_groups');
+  const teams = await db.select().from(schema.teams).where(and(eq(schema.teams.tournamentId, t.id), eq(schema.teams.status, 'APPROVED')));
+  if (teams.length < 2) fail(400, 'not_enough_teams');
+  const groupCount = teams.length > 4 ? 2 : 1;
+  const shuffled = [...teams].sort(() => Math.random() - 0.5);
+  const result: { teamId: string; name: string; group: string }[] = [];
+  await db.transaction(async (tx) => {
+    await tx.update(schema.teams).set({ groupLabel: null }).where(eq(schema.teams.tournamentId, t.id));
+    for (const [i, team] of shuffled.entries()) {
+      const group = 'AB'[i % groupCount];
+      await tx.update(schema.teams).set({ groupLabel: group, seed: i + 1 }).where(eq(schema.teams.id, team.id));
+      result.push({ teamId: team.id, name: team.name, group });
+    }
+    if (groupCount > 1) {
+      const line = (g: string) => result.filter((r) => r.group === g).map((r) => r.name).join(', ');
+      await activity(tx, 'draw', `Group draw: A — ${line('A')}; B — ${line('B')}`, `Жеребкування: група A — ${line('A')}; група B — ${line('B')}`, '/tournament', t.id);
+    }
+    await audit(tx, actor, 'groups.draw', 'tournament', t.id, teams.map((x) => ({ id: x.id, group: x.groupLabel })), result);
+  });
+  return result;
 }
 
 // ---------- Setup ----------
@@ -90,6 +126,7 @@ export async function setSeeds(actor: Actor, teamIds: string[]) {
 
 async function insertMatch(tx: Tx, v: typeof schema.matches.$inferInsert) {
   const [m] = await tx.insert(schema.matches).values(v).returning();
+  await addDefaultProps(tx, m.id);
   return m;
 }
 
@@ -110,7 +147,7 @@ export async function startTournament(actor: Actor) {
     let next = Math.max(0, ...teams.map((x) => x.seed ?? 0)) + 1;
     for (const team of teams.filter((x) => x.seed == null)) await tx.update(schema.teams).set({ seed: next++ }).where(eq(schema.teams.id, team.id));
     const plan: Record<Format, ('SWISS' | 'ROUND_ROBIN' | 'PLAYOFF')[]> = {
-      SWISS_PLAYOFFS: ['SWISS', 'PLAYOFF'], ROUND_ROBIN_PLAYOFFS: ['ROUND_ROBIN', 'PLAYOFF'], ROUND_ROBIN: ['ROUND_ROBIN'], PLAYOFFS: ['PLAYOFF'],
+      SWISS_PLAYOFFS: ['SWISS', 'PLAYOFF'], ROUND_ROBIN_PLAYOFFS: ['ROUND_ROBIN', 'PLAYOFF'], ROUND_ROBIN: ['ROUND_ROBIN'], PLAYOFFS: ['PLAYOFF'], GROUPS_PLAYOFFS: ['ROUND_ROBIN', 'PLAYOFF'],
     };
     const names = { SWISS: 'Swiss Stage', ROUND_ROBIN: 'Group Stage', PLAYOFF: 'Playoffs' };
     const stages = [];
@@ -121,9 +158,18 @@ export async function startTournament(actor: Actor) {
     await tx.update(schema.tournaments).set({ status: 'ONGOING' }).where(eq(schema.tournaments.id, t.id));
     const first = stages[0];
     if (first.type === 'ROUND_ROBIN') {
-      const ordered = teams.sort((a, b) => (a.seed ?? 0) - (b.seed ?? 0)).map((x) => x.id);
-      for (const [ri, round] of roundRobinFixtures(ordered).entries()) {
-        for (const [si, p] of round.entries()) await insertMatch(tx, { tournamentId: t.id, stageId: first.id, round: ri + 1, slot: si, teamAId: p.teamA, teamBId: p.teamB, bo: t.settings.groupBo, label: null });
+      const sorted = teams.sort((a, b) => (a.seed ?? 0) - (b.seed ?? 0));
+      if (t.format === 'GROUPS_PLAYOFFS') {
+        if (sorted.length <= 4) { for (const x of sorted) { x.groupLabel = 'A'; await tx.update(schema.teams).set({ groupLabel: 'A' }).where(eq(schema.teams.id, x.id)); } }
+        else if (sorted.some((x) => !x.groupLabel)) fail(400, 'groups_not_drawn');
+      }
+      const labels = [...new Set(sorted.map((x) => x.groupLabel ?? ''))].sort();
+      let slot = 0;
+      for (const label of labels) {
+        const ids = sorted.filter((x) => (x.groupLabel ?? '') === label).map((x) => x.id);
+        for (const [ri, round] of roundRobinFixtures(ids).entries()) {
+          for (const p of round) await insertMatch(tx, { tournamentId: t.id, stageId: first.id, round: ri + 1, slot: slot++, teamAId: p.teamA, teamBId: p.teamB, bo: t.settings.groupBo, label: label || null });
+        }
       }
     }
     if (first.type === 'PLAYOFF') {
@@ -218,7 +264,13 @@ export async function generatePlayoffs(actor: Actor, tournamentId: string) {
   const st = groupStandings(data);
   if (!st || !st.finished) fail(400, 'group_stage_not_finished');
   const slots = data.tournament.settings.qualificationSlots;
-  const qualified = st!.type === 'SWISS' ? st!.rows.filter((r) => r.status === 'qualified') : st!.rows.slice(0, slots);
+  let qualified = st!.type === 'SWISS' ? st!.rows.filter((r) => r.status === 'qualified') : st!.rows.slice(0, slots);
+  if (st!.groups && st!.groups.length > 1) {
+    // Cross seeding: A1, B1, A2, B2 … so the bracket pairs A1–B2 and B1–A2.
+    const per = Math.max(1, Math.floor(slots / st!.groups.length));
+    qualified = [];
+    for (let k = 0; k < per; k++) for (const g of st!.groups) if (g.rows[k]) qualified.push(g.rows[k]);
+  }
   if (qualified.length < 2) fail(400, 'not_enough_teams');
   await db.transaction(async (tx) => {
     await createBracket(tx, tournamentId, stage!.id, qualified.map((r) => r.teamId), data.tournament.settings);
@@ -338,6 +390,7 @@ export async function confirmResult(actor: Actor, matchId: string) {
     if (m.nextMatchId) await tx.update(schema.matches).set(m.nextSlot === 'A' ? { teamAId: sum.winner } : { teamBId: sum.winner }).where(eq(schema.matches.id, m.nextMatchId));
     if (m.loserNextMatchId) await tx.update(schema.matches).set(m.loserNextSlot === 'A' ? { teamAId: loserId } : { teamBId: loserId }).where(eq(schema.matches.id, m.loserNextMatchId));
     const settled = await settleMatchPredictions(tx, actor, { ...after, winnerId: sum.winner }, maps);
+    await autoSettleProps(tx, actor, matchId);
     const wName = teamName(before, sum.winner), lName = teamName(before, loserId);
     await activity(tx, 'result', `${wName} beat ${lName} ${sum.mapsA > sum.mapsB ? `${sum.mapsA}-${sum.mapsB}` : `${sum.mapsB}-${sum.mapsA}`}`,
       `${wName} перемогли ${lName} ${Math.max(sum.mapsA, sum.mapsB)}-${Math.min(sum.mapsA, sum.mapsB)}`, `/matches/${matchId}`, m.tournamentId);

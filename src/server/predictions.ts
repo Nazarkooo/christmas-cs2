@@ -48,6 +48,7 @@ export function buildTeamForms(data: TournamentData): Map<string, TeamForm> {
       avgAdr: ps.length ? ps.reduce((s, p) => s + p.adr, 0) / ps.length : null,
       mapRecord, h2h,
       rosterChanged: !!lastLineup && lastLineup.size > 0 && starters.some((id) => !lastLineup.has(id)),
+      avgHours: (() => { const hs = starters.map((id) => data.steamMinutes.get(id)).filter((x): x is number => x != null).map((m) => m / 60); return hs.length ? hs.reduce((a, b) => a + b, 0) / hs.length : null; })(),
     });
   }
   return forms;
@@ -68,6 +69,7 @@ export type MatchMarkets = {
   winner: { selection: string; prob: number; odds: number }[];
   exactScore: { selection: string; prob: number; odds: number }[];
   maps: { mapOrder: number; mapName: string | null; options: { selection: string; prob: number; odds: number }[] }[];
+  props: { id: string; titleEn: string; titleUk: string; result: string | null; options: { selection: 'YES' | 'NO'; odds: number }[] }[];
 };
 
 export function marketsFor(data: TournamentData, forms: Map<string, TeamForm>, match: MatchFull, s: SiteSettings): MatchMarkets | null {
@@ -85,6 +87,7 @@ export function marketsFor(data: TournamentData, forms: Map<string, TeamForm>, m
     ],
     exactScore: match.bo > 1 ? seriesScoreDistribution(p, match.bo).map((x) => ({ selection: `${x.a}-${x.b}`, prob: x.p, odds: toOdds(x.p, margin) })) : [],
     maps: [],
+    props: match.props.map((p) => ({ id: p.id, titleEn: p.titleEn, titleUk: p.titleUk, result: p.result, options: [{ selection: 'YES' as const, odds: Number(p.oddsYes) }, { selection: 'NO' as const, odds: Number(p.oddsNo) }] })),
   };
   for (let i = 1; i <= match.bo; i++) {
     const planned = match.maps.find((m) => m.order === i)?.mapName ?? null;
@@ -111,7 +114,7 @@ export function championMarket(data: TournamentData, forms: Map<string, TeamForm
   return { open, options: probs.map((x) => ({ selection: x.teamId, prob: x.p, odds: toOdds(x.p, s.oddsMargin) })).sort((a, b) => b.prob - a.prob) };
 }
 
-export type PlaceInput = { matchId?: string | null; market: Market; mapOrder?: number; selection: string; stake: number; expectedOdds?: number };
+export type PlaceInput = { matchId?: string | null; market: Market; mapOrder?: number; propId?: string | null; selection: string; stake: number; expectedOdds?: number };
 
 export async function placePrediction(userId: string, tournamentId: string, input: PlaceInput) {
   const s = await getSettings();
@@ -134,7 +137,11 @@ export async function placePrediction(userId: string, tournamentId: string, inpu
     const mk = marketsFor(data, forms, match!, s);
     if (!mk || !mk.open) fail(400, 'market_closed');
     let opt;
-    if (input.market === 'MATCH_WINNER') opt = mk!.winner.find((o) => o.selection === input.selection);
+    if (input.market === 'PROP') {
+      const prop = mk!.props.find((p) => p.id === input.propId);
+      if (!prop || prop.result) fail(400, 'market_closed');
+      opt = prop!.options.find((o) => o.selection === input.selection);
+    } else if (input.market === 'MATCH_WINNER') opt = mk!.winner.find((o) => o.selection === input.selection);
     else if (input.market === 'EXACT_SCORE') opt = mk!.exactScore.find((o) => o.selection === input.selection);
     else { mapOrder = input.mapOrder || 0; opt = mk!.maps.find((m) => m.mapOrder === mapOrder)?.options.find((o) => o.selection === input.selection); }
     if (!opt) fail(400, 'invalid_selection');
@@ -151,7 +158,7 @@ export async function placePrediction(userId: string, tournamentId: string, inpu
         if (!m || !['UPCOMING', 'POSTPONED'].includes(m.status) || !m.predictions_open || (m.scheduled_at && new Date(m.scheduled_at) <= new Date())) fail(400, 'market_closed');
       }
       const [pred] = await tx.insert(schema.predictions).values({
-        userId, tournamentId, matchId: input.matchId || null, market: input.market, mapOrder, selection: input.selection,
+        userId, tournamentId, matchId: input.matchId || null, market: input.market, mapOrder, selection: input.selection, propId: input.market === 'PROP' ? input.propId ?? null : null,
         odds: odds!.toFixed(2), stake: input.stake, potentialPayout: payout,
       }).returning();
       const { tx: ledger } = await postLedger(tx, {
@@ -167,7 +174,7 @@ export async function placePrediction(userId: string, tournamentId: string, inpu
   }
 }
 
-async function settleOne(tx: Tx, actor: Actor, pred: typeof schema.predictions.$inferSelect, outcome: 'WON' | 'LOST' | 'REFUNDED', note: string) {
+export async function settlePrediction(tx: Tx, actor: Actor, pred: typeof schema.predictions.$inferSelect, outcome: 'WON' | 'LOST' | 'REFUNDED', note: string) {
   const upd = await tx.update(schema.predictions).set({ status: outcome })
     .where(and(eq(schema.predictions.id, pred.id), eq(schema.predictions.status, 'OPEN'))).returning({ id: schema.predictions.id });
   if (!upd.length) return null; // already settled: settlement is idempotent
@@ -187,7 +194,8 @@ async function settleOne(tx: Tx, actor: Actor, pred: typeof schema.predictions.$
 
 // Settle all open predictions of a confirmed match.
 export async function settleMatchPredictions(tx: Tx, actor: Actor, match: { id: string; teamAId: string | null; teamBId: string | null; winnerId: string | null; mapsA: number; mapsB: number }, maps: { order: number; scoreA: number; scoreB: number; source: string }[]) {
-  const open = await tx.select().from(schema.predictions).where(and(eq(schema.predictions.matchId, match.id), eq(schema.predictions.status, 'OPEN')));
+  const open = (await tx.select().from(schema.predictions).where(and(eq(schema.predictions.matchId, match.id), eq(schema.predictions.status, 'OPEN'))))
+    .filter((p) => p.market !== 'PROP'); // fun markets settle separately (props.ts)
   let settled = 0;
   for (const p of open) {
     let outcome: 'WON' | 'LOST' | 'REFUNDED';
@@ -198,21 +206,21 @@ export async function settleMatchPredictions(tx: Tx, actor: Actor, match: { id: 
       if (!mp || mp.source === 'FORFEIT') outcome = 'REFUNDED';
       else outcome = p.selection === (mp.scoreA > mp.scoreB ? match.teamAId : match.teamBId) ? 'WON' : 'LOST';
     }
-    if (await settleOne(tx, actor, p, outcome, outcome === 'REFUNDED' ? 'Map was not played' : `Match result ${match.mapsA}-${match.mapsB}`)) settled++;
+    if (await settlePrediction(tx, actor, p, outcome, outcome === 'REFUNDED' ? 'Map was not played' : `Match result ${match.mapsA}-${match.mapsB}`)) settled++;
   }
   return settled;
 }
 
 export async function refundMatchPredictions(tx: Tx, actor: Actor, matchId: string, reason: string) {
   const open = await tx.select().from(schema.predictions).where(and(eq(schema.predictions.matchId, matchId), eq(schema.predictions.status, 'OPEN')));
-  for (const p of open) await settleOne(tx, actor, p, 'REFUNDED', reason);
+  for (const p of open) await settlePrediction(tx, actor, p, 'REFUNDED', reason);
   return open.length;
 }
 
 export async function settleChampionPredictions(tx: Tx, actor: Actor, tournamentId: string, championId: string) {
   const open = await tx.select().from(schema.predictions)
     .where(and(eq(schema.predictions.tournamentId, tournamentId), eq(schema.predictions.market, 'CHAMPION'), eq(schema.predictions.status, 'OPEN')));
-  for (const p of open) await settleOne(tx, actor, p, p.selection === championId ? 'WON' : 'LOST', 'Tournament champion decided');
+  for (const p of open) await settlePrediction(tx, actor, p, p.selection === championId ? 'WON' : 'LOST', 'Tournament champion decided');
 }
 
 export async function adjustBalance(actor: Actor, userId: string, amount: number, reason: string, category: 'ADMIN_ADJUSTMENT' | 'CHALLENGE_REWARD' = 'ADMIN_ADJUSTMENT') {

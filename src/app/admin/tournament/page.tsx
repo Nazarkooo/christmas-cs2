@@ -47,6 +47,21 @@ export default async function TournamentAdmin() {
           ]} />
       </Panel>
 
+      {!started && L.tournament.format === 'GROUPS_PLAYOFFS' && (
+        <Panel className="p-5">
+          <SectionTitle title={tr(lang, 'Group draw', 'Жеребкування груп')} sub={approved.length > 4
+            ? tr(lang, '5–6 teams: randomly split into groups A and B. You can redraw until the tournament starts.', '5–6 команд: випадково ділимо на групи A і B. Можна перетягнути заново, поки турнір не стартував.')
+            : tr(lang, 'Up to 4 teams play one group (everyone vs everyone), no draw needed.', 'До 4 команд грають однією групою (кожен з кожним), жеребкування не потрібне.')} />
+          {approved.length > 4 && <>
+            <div className="mb-4 grid gap-3 sm:grid-cols-2">{['A', 'B'].map((g) => (
+              <div key={g} className="tile p-4"><h3 className="mb-2 text-sm font-semibold text-frost">{t.tournament.group} {g}</h3>
+                <ul className="space-y-1 text-sm">{approved.filter((x) => x.groupLabel === g).map((x) => <li key={x.id}>{x.name}</li>)}</ul>
+                {!approved.some((x) => x.groupLabel === g) && <p className="text-sm text-mute">—</p>}</div>))}</div>
+            <AdminAction action="groups.draw" label={approved.some((x) => x.groupLabel) ? tr(lang, 'Redraw groups', 'Перетягнути групи') : tr(lang, 'Draw groups', 'Провести жеребкування')} variant="gold" size="md" done="Drawn" />
+          </>}
+        </Panel>
+      )}
+
       {!started && (
         <div className="grid gap-6 lg:grid-cols-2">
           <Panel className="p-5"><SectionTitle title={tr(lang, 'Seeding', 'Посів')} sub={`${approved.length} ${tr(lang, 'approved teams', 'схвалених команд')}`} />{approved.length ? <SeedEditor teams={approved} /> : <p className="text-sm text-mute">{t.teams.empty}</p>}</Panel>

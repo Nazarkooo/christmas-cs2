@@ -11,6 +11,7 @@ export type MatchFull = typeof schema.matches.$inferSelect & {
   maps: (typeof schema.matchMaps.$inferSelect)[];
   result: typeof schema.matchResults.$inferSelect | null;
   stage: typeof schema.tournamentStages.$inferSelect;
+  props: (typeof schema.matchProps.$inferSelect)[];
 };
 export type StatRow = typeof schema.playerMatchStats.$inferSelect;
 
@@ -30,11 +31,17 @@ export async function loadTournamentData(tournamentId: string, ex: Executor = db
   const maps = ids.length ? await ex.select().from(schema.matchMaps).where(inArray(schema.matchMaps.matchId, ids)).orderBy(asc(schema.matchMaps.order)) : [];
   const results = ids.length ? await ex.select().from(schema.matchResults).where(inArray(schema.matchResults.matchId, ids)) : [];
   const stats = ids.length ? await ex.select().from(schema.playerMatchStats).where(inArray(schema.playerMatchStats.matchId, ids)) : [];
+  const props = ids.length ? await ex.select().from(schema.matchProps).where(inArray(schema.matchProps.matchId, ids)) : [];
+  const steamIds = memberRows.map((r) => r.p.steamAccountId).filter(Boolean) as string[];
+  const steamRows = steamIds.length ? await ex.select({ id: schema.steamAccounts.id, minutes: schema.steamAccounts.cs2Minutes }).from(schema.steamAccounts).where(inArray(schema.steamAccounts.id, steamIds)) : [];
+  const steamMinutes = new Map<string, number>();
+  for (const r of memberRows) { const m = steamRows.find((x) => x.id === r.p.steamAccountId)?.minutes; if (m != null) steamMinutes.set(r.p.id, m); }
   const matches: MatchFull[] = matchRows.map((m) => ({
     ...m, maps: maps.filter((x) => x.matchId === m.id), result: results.find((r) => r.matchId === m.id) || null,
+    props: props.filter((x) => x.matchId === m.id),
     stage: stages.find((s) => s.id === m.stageId)!,
   }));
-  return { tournament, teams, stages, matches, stats };
+  return { tournament, teams, stages, matches, stats, steamMinutes };
 }
 export type TournamentData = Awaited<ReturnType<typeof loadTournamentData>>;
 
