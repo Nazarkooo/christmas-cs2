@@ -4,7 +4,7 @@
 // Default soundtrack: only "Щедрик" (Leontovych), played live with Web Audio. Admins may still add their own licensed tracks.
 import { Music, SkipForward, Volume2, VolumeX } from 'lucide-react';
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
-import type { Track } from '@/lib/tracks';
+import { DEFAULT_TRACKS, type Track } from '@/lib/tracks';
 import { useI18n } from '../providers';
 import { cx } from '../ui/basic';
 
@@ -112,10 +112,8 @@ export function MusicProvider({ enabled, tracks: custom, defaultOn, defaultVolum
 
   const start = useCallback(() => {
     if (!queue.current.length) {
-      if (!custom.length) { // default: Shchedryk only
-        synth.current ||= new Synth(); synth.current.start(prefRef.current.vol * 0.6).then(() => { setTitle('Щедрик — М. Леонтович'); setPlaying(true); }).catch(() => undefined); return;
-      }
-      queue.current = shuffle(custom.map((t) => ({ title: t.title, sources: [t.url] })));
+      // Default: the 1922 Ukrainian recording of Shchedryk on loop; the bell synth only if it cannot load.
+      queue.current = custom.length ? shuffle(custom.map((t) => ({ title: t.title, sources: [t.url] }))) : DEFAULT_TRACKS;
       pos.current = 0;
     }
     if (audio.current?.src && audio.current.paused && !synth.current) { audio.current.volume = prefRef.current.vol; audio.current.play().then(() => setPlaying(true)).catch(() => undefined); return; }
@@ -158,7 +156,7 @@ export function MusicControl() {
             <div className="flex items-center gap-2 text-xs">
               <Music className="size-3.5 shrink-0 text-violet" />
               <span className="min-w-0 flex-1 truncate text-mute">{m.on && m.title ? m.title : m.on ? '…' : t.music.off}</span>
-              {m.on && !m.title?.startsWith('Щедрик') && <button onClick={m.next} className="rounded p-1 text-mute hover:text-snow" aria-label="Next track"><SkipForward className="size-3.5" /></button>}
+              {m.on && m.title && !m.title.startsWith('Щедрик') && <button onClick={m.next} className="rounded p-1 text-mute hover:text-snow" aria-label="Next track"><SkipForward className="size-3.5" /></button>}
             </div>
             <label className="sr-only" htmlFor="vol">{t.music.volume}</label>
             <input id="vol" type="range" min={0} max={1} step={0.05} value={m.vol} onChange={(e) => m.setVol(Number(e.target.value))} className="w-full accent-[#a274ff]" />

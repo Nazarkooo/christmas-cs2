@@ -4,5 +4,11 @@
 // Admins can replace them with their own licensed tracks in Admin → Settings.
 export type Track = { title: string; sources: string[] };
 
-// The default soundtrack is now only "Щедрик" (synthesized in components/fx/music.tsx).
-export const DEFAULT_TRACKS: Track[] = [];
+// Default soundtrack: "Щедрик" (M. Leontovych) sung in Ukrainian by Oleksandr Koshyts' Ukrainian National Chorus,
+// New York, 1922 — the first recording of the song; public domain, hosted on Wikimedia Commons. Loops.
+export const DEFAULT_TRACKS: Track[] = [
+  { title: 'Щедрик — Український національний хор О. Кошиця, 1922', sources: [
+    'https://upload.wikimedia.org/wikipedia/commons/transcoded/6/6b/Shchedryk%27s_%22Carol_of_the_Bells%22_%281922%29.oga/Shchedryk%27s_%22Carol_of_the_Bells%22_%281922%29.oga.mp3',
+    'https://upload.wikimedia.org/wikipedia/commons/6/6b/Shchedryk%27s_%22Carol_of_the_Bells%22_%281922%29.oga',
+  ] },
+];
