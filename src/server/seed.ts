@@ -38,6 +38,8 @@ export async function seed(opts: { withRewards?: boolean } = {}) {
   }
   // The league's monobank jar (public donation link, not a secret).
   { const cur = await getSettings(db); if (!cur.prizePool.jarUrl) await saveSettings(db, { prizePool: { ...cur.prizePool, jarUrl: 'https://send.monobank.ua/jar/AUgb97SCEe' } }); }
+  // Spectators' jar → charity (public donation link).
+  { const cur = await getSettings(db); if (!cur.prizePool.charityJarUrl) await saveSettings(db, { prizePool: { ...cur.prizePool, charityJarUrl: 'https://send.monobank.ua/jar/9E27Ypsqb1' } }); }
   // Discord usernames for the first registered team (given by the organiser); only fills empty values.
   const DISCORD: [string[], string][] = [[['n1llkey', 'n1lkey'], 'n1lkey'], [['quatrrokopter', 'quatrocopter', 'quatrokopter'], 'kubik0_0'], [['anjeyko'], '.anjeyko'], [['thekocha'], 'themaniac9910'], [['anck'], 'bsn2']];
   for (const [nicks, discord] of DISCORD) {
