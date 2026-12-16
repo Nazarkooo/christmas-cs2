@@ -282,6 +282,10 @@ export const matchMaps = pgTable('match_maps', {
   fastcupKey: text('fastcup_key').unique(),
   fastcupUrl: text('fastcup_url'),
   rounds: jsonb('rounds').$type<RoundRecord[]>().notNull().default([]),
+  // Fun-bet events on the map (null = unknown yet): knife kills, Zeus kills, deaths in fire (molotov/incendiary).
+  knifeKills: integer('knife_kills'),
+  zeusKills: integer('zeus_kills'),
+  fireKills: integer('fire_kills'),
   createdAt: created(),
 }, (t) => [uniqueIndex('map_order_idx').on(t.matchId, t.order)]);
 

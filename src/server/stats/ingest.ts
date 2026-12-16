@@ -125,14 +125,14 @@ export type ManualStat = {
   awpKills?: number | null; rifleKills?: number | null; pistolKills?: number | null; utilityDamage?: number | null; pistolRoundKills?: number | null;
 };
 
-export async function addManualMap(actor: Actor, matchId: string, input: { mapName: string; scoreA: number; scoreB: number; stats: ManualStat[] }) {
+export async function addManualMap(actor: Actor, matchId: string, input: { mapName: string; scoreA: number; scoreB: number; stats: ManualStat[]; knifeKills?: number | null; zeusKills?: number | null; fireKills?: number | null }) {
   if (!isValidScore(input.scoreA, input.scoreB)) fail(400, 'invalid_score');
   return db.transaction(async (tx) => {
     const m = await lockOpenMatch(tx, matchId);
     if (m.status === 'COMPLETED') fail(400, 'already_confirmed');
     const existing = await tx.select().from(schema.matchMaps).where(eq(schema.matchMaps.matchId, matchId));
     if (existing.length >= m.bo) fail(400, 'all_maps_entered');
-    const [map] = await tx.insert(schema.matchMaps).values({ matchId, order: existing.length + 1, mapName: input.mapName, scoreA: input.scoreA, scoreB: input.scoreB, source: 'MANUAL' }).returning();
+    const [map] = await tx.insert(schema.matchMaps).values({ matchId, order: existing.length + 1, mapName: input.mapName, scoreA: input.scoreA, scoreB: input.scoreB, source: 'MANUAL', knifeKills: input.knifeKills ?? null, zeusKills: input.zeusKills ?? null, fireKills: input.fireKills ?? null }).returning();
     const total = input.scoreA + input.scoreB;
     for (const s of input.stats) {
       if (s.kills < 0 || s.deaths < 0 || s.deaths > total || s.adr < 0 || s.hsPct < 0 || s.hsPct > 100) fail(400, 'invalid_stat', { nick: s.nick });

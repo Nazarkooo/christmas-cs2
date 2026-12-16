@@ -6,9 +6,9 @@ import { fail } from './errors';
 import { settlePrediction } from './predictions';
 
 export const DEFAULT_PROPS: { key: string; titleEn: string; titleUk: string; yes: number; no: number; auto: string | null }[] = [
-  { key: 'knife', titleEn: 'Someone gets a knife kill', titleUk: 'Когось заріжуть ножем', yes: 3.2, no: 1.3, auto: null },
-  { key: 'zeus', titleEn: 'Someone gets a Zeus kill', titleUk: 'Буде кіл з Zeus', yes: 2.7, no: 1.42, auto: null },
-  { key: 'molotov', titleEn: 'Someone burns to death in a molotov', titleUk: 'Хтось згорить у молотові', yes: 1.65, no: 2.1, auto: null },
+  { key: 'knife', titleEn: 'Someone gets a knife kill', titleUk: 'Когось заріжуть ножем', yes: 3.2, no: 1.3, auto: 'knife' },
+  { key: 'zeus', titleEn: 'Someone gets a Zeus kill', titleUk: 'Буде кіл з Zeus', yes: 2.7, no: 1.42, auto: 'zeus' },
+  { key: 'molotov', titleEn: 'Someone burns to death in a molotov', titleUk: 'Хтось згорить у молотові', yes: 1.65, no: 2.1, auto: 'fire' },
   { key: 'ace', titleEn: 'An ace in the match', titleUk: 'Буде ейс', yes: 3.4, no: 1.28, auto: 'ace' },
   { key: 'overtime', titleEn: 'A map goes to overtime', titleUk: 'Буде овертайм', yes: 4.0, no: 1.2, auto: 'overtime' },
   { key: 'bigfrag', titleEn: 'A player gets 25+ kills on a map', titleUk: 'Хтось зробить 25+ кілів за мапу', yes: 2.4, no: 1.52, auto: 'bigfrag' },
@@ -40,6 +40,12 @@ export async function autoSettleProps(tx: Tx, actor: Actor, matchId: string) {
     if (p.auto === 'overtime') r = maps.length ? (maps.some((m) => m.scoreA + m.scoreB > 24) ? 'YES' : 'NO') : 'VOID';
     if (p.auto === 'bigfrag' && stats.length) r = stats.some((s) => s.kills >= 25) ? 'YES' : 'NO';
     if (p.auto === 'ace' && stats.length && stats.every((s) => s.multiKills)) r = stats.some((s) => (s.multiKills ?? [0])[0] > 0) ? 'YES' : 'NO';
+    // Weapon events (knife / Zeus / fire): YES as soon as one happened; NO once every played map has its numbers.
+    const ev = ({ knife: 'knifeKills', zeus: 'zeusKills', molotov: 'fireKills' } as const)[p.key as 'knife' | 'zeus' | 'molotov'];
+    if (ev && maps.length) {
+      if (maps.some((m) => (m[ev] ?? 0) > 0)) r = 'YES';
+      else if (maps.every((m) => m[ev] != null)) r = 'NO';
+    }
     if (!maps.length) r = 'VOID'; // forfeit: nothing was played
     if (r) await settleProp(tx, actor, p, r);
   }
@@ -70,5 +76,17 @@ export async function saveProp(actor: Actor, input: { id?: string | null; matchI
       await tx.insert(schema.matchProps).values({ matchId: input.matchId, key, titleEn: input.titleEn, titleUk: input.titleUk, oddsYes: input.oddsYes.toFixed(2), oddsNo: input.oddsNo.toFixed(2) });
       await audit(tx, actor, 'prop.create', 'match', input.matchId, null, input);
     }
+  });
+}
+
+/** Admin enters (or corrects) the weapon events of a map; open fun bets settle by themselves once the match is confirmed. */
+export async function setMapEvents(actor: Actor, mapId: string, ev: { knifeKills: number | null; zeusKills: number | null; fireKills: number | null }) {
+  await db.transaction(async (tx) => {
+    const [map] = await tx.select().from(schema.matchMaps).where(eq(schema.matchMaps.id, mapId)).for('update');
+    if (!map) fail(404, 'not_found');
+    await tx.update(schema.matchMaps).set(ev).where(eq(schema.matchMaps.id, mapId));
+    await audit(tx, actor, 'match.map_events', 'match', map.matchId, { knifeKills: map.knifeKills, zeusKills: map.zeusKills, fireKills: map.fireKills }, ev);
+    const [m] = await tx.select().from(schema.matches).where(eq(schema.matches.id, map.matchId));
+    if (m.status === 'COMPLETED') await autoSettleProps(tx, actor, m.id);
   });
 }

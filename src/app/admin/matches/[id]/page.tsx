@@ -70,6 +70,17 @@ export default async function MatchAdmin({ params }: { params: Promise<{ id: str
                     </span>
                   )}
                 </div>
+                {mp.source !== 'FORFEIT' && (
+                  <div className="mb-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs">
+                    <span className="text-mute">{tr(lang, 'Fun-bet events', 'Події для фан-ставок')}:</span>
+                    {([['knifeKills', tr(lang, 'Knife kills', 'Кіли ножем')], ['zeusKills', tr(lang, 'Zeus kills', 'Кіли з Zeus')], ['fireKills', tr(lang, 'Burned (molotov)', 'Згоріли в молотові')]] as const).map(([k, l]) => (
+                      <span key={k}>{l}: <b className={cx('nums', mp[k] == null ? 'text-gold' : 'text-snow')}>{mp[k] ?? '?'}</b></span>
+                    ))}
+                    {canStats && <AdminAction action="match.map_events" payload={{ mapId: mp.id }} label={tr(lang, 'Enter', 'Вказати')}
+                      initial={{ knifeKills: mp.knifeKills, zeusKills: mp.zeusKills, fireKills: mp.fireKills }}
+                      fields={[{ name: 'knifeKills', label: tr(lang, 'Knife kills on the map', 'Кілів ножем на мапі'), type: 'number', nullable: true }, { name: 'zeusKills', label: tr(lang, 'Zeus kills on the map', 'Кілів з Zeus на мапі'), type: 'number', nullable: true }, { name: 'fireKills', label: tr(lang, 'Deaths in molotov/incendiary', 'Смертей від молотова/запалки'), type: 'number', nullable: true }]} />}
+                  </div>
+                )}
                 {ms.length > 0 && (
                   <div className="overflow-x-auto scrollbar-thin">
                     <table className="w-full min-w-[640px] text-xs">
@@ -116,7 +127,7 @@ export default async function MatchAdmin({ params }: { params: Promise<{ id: str
       </Panel>
 
       <Panel className="p-5">
-        <SectionTitle title={t.predict.props} sub={tr(lang, 'Ace, overtime and 25+ kills settle automatically on confirm. Knife, Zeus, molotov and custom bets — set the outcome here after watching the demo.', 'Ейс, овертайм і 25+ кілів розраховуються автоматично при підтвердженні. Ніж, зевс, молотов і власні — виставте результат тут після перегляду демки.')} />
+        <SectionTitle title={t.predict.props} sub={tr(lang, 'All default bets settle automatically: ace, overtime and 25+ kills from the stats; knife, Zeus and molotov from the map events above (enter the three numbers per map). Custom bets — set the outcome here.', 'Усі стандартні ставки розраховуються самі: ейс, овертайм і 25+ кілів — зі статистики; ніж, Zeus і молотов — з подій мапи вище (три числа на мапу). Власні ставки — виставте результат тут.')} />
         <ul className="divide-y divide-white/5">{m.props.map((p) => (
           <li key={p.id} className="flex flex-wrap items-center gap-3 py-2.5">
             <span className="min-w-0 flex-1 text-sm">{lang === 'uk' ? p.titleUk : p.titleEn} <span className="nums text-mute">· {t.predict.yes} {Number(p.oddsYes).toFixed(2)} / {t.predict.no} {Number(p.oddsNo).toFixed(2)}</span>{p.auto && <Badge>auto</Badge>}</span>

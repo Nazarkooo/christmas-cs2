@@ -312,6 +312,13 @@ describe('groups format, draw and fun bets', () => {
     await resolveProp(admin, knife.id, 'YES');
     const after = (await db.select().from(schema.wallets).where(eq(schema.wallets.userId, bettor.userId)))[0].balance;
     expect(after - before).toBe(bet.potentialPayout);
+    // Weapon events settle the knife/Zeus/molotov bets by themselves.
+    const { setMapEvents } = await import('@/server/props');
+    const [map0] = await db.select().from(schema.matchMaps).where(eq(schema.matchMaps.matchId, m0.id));
+    await setMapEvents(admin, map0.id, { knifeKills: 0, zeusKills: 1, fireKills: 0 });
+    const after2 = await db.select().from(schema.matchProps).where(eq(schema.matchProps.matchId, m0.id));
+    expect(after2.find((p) => p.key === 'zeus')!.result).toBe('YES');
+    expect(after2.find((p) => p.key === 'molotov')!.result).toBe('NO');
     // Match-winner settlement must not touch prop bets.
     const [settledBet] = await db.select().from(schema.predictions).where(eq(schema.predictions.id, bet.id));
     expect(settledBet.status).toBe('WON');
