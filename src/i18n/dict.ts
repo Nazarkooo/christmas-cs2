@@ -89,7 +89,7 @@ export const en = {
   predict: {
     winner: 'Match winner', exact: 'Exact score', map: 'Map {n} winner', champion: 'Champion', stake: 'Stake', odds: 'Odds', payout: 'Potential payout', profit: 'Potential profit',
     place: 'Place prediction', placed: 'Prediction placed', confirmTitle: 'Confirm prediction', confirmText: 'You stake {stake} APC on {pick} at {odds}. If it wins you receive {payout} APC.',
-    locks: 'Locks at match start', props: 'Fun bets', yes: 'Yes', no: 'No', limits: 'Stake {min}–{max} APC', yourPick: 'Your pick', closed: 'Closed', oddsChanged: 'Odds changed to {odds}. Review and confirm again.',
+    locks: 'Locks at match start', props: 'Fun bets', yes: 'Yes', no: 'No', void: 'Refunded', limits: 'Stake {min}–{max} APC', yourPick: 'Your pick', closed: 'Closed', oddsChanged: 'Odds changed to {odds}. Review and confirm again.',
   },
   rewards: {
     title: 'Appexoft Rewards', lead: 'Trade AppexCoins for Appexoft merch and perks. Big items need organiser approval.', redeem: 'Redeem', redeemed: 'Redeemed',
@@ -260,7 +260,7 @@ export const uk: DeepPartialStrings<Dict> = {
   predict: {
     winner: 'Переможець матчу', exact: 'Точний рахунок', map: 'Переможець мапи {n}', champion: 'Чемпіон', stake: 'Ставка', odds: 'Коефіцієнт', payout: 'Можлива виплата', profit: 'Можливий прибуток',
     place: 'Зробити прогноз', placed: 'Прогноз прийнято', confirmTitle: 'Підтвердіть прогноз', confirmText: 'Ви ставите {stake} APC на «{pick}» з коефіцієнтом {odds}. Якщо прогноз зіграє, отримаєте {payout} APC.',
-    locks: 'Закривається на старті матчу', props: 'Фан-ставки', yes: 'Так', no: 'Ні', limits: 'Ставка {min}–{max} APC', yourPick: 'Ваш вибір', closed: 'Закрито', oddsChanged: 'Коефіцієнт змінився на {odds}. Перевірте й підтвердіть ще раз.',
+    locks: 'Закривається на старті матчу', props: 'Фан-ставки', yes: 'Так', no: 'Ні', void: 'Повернено', limits: 'Ставка {min}–{max} APC', yourPick: 'Ваш вибір', closed: 'Закрито', oddsChanged: 'Коефіцієнт змінився на {odds}. Перевірте й підтвердіть ще раз.',
   },
   rewards: {
     title: 'Appexoft Rewards', lead: 'Обмінюйте AppexCoins на мерч і бонуси Appexoft. Дорогі нагороди потребують схвалення організаторів.', redeem: 'Обміняти', redeemed: 'Обміняно',

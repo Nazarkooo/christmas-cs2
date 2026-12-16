@@ -1,7 +1,7 @@
 'use client';
 // Prediction markets with live odds, stake input and a confirmation dialog.
 import { useRouter } from 'next/navigation';
-import { Coins, Lock } from 'lucide-react';
+import { Check, Coins, Lock } from 'lucide-react';
 import { useState } from 'react';
 import { act, ApiError } from '@/lib/client';
 import { fmtNum } from '@/lib/format';
@@ -10,7 +10,7 @@ import { Button, cx } from './ui/basic';
 import { burstConfetti, Input, Modal } from './ui/interactive';
 
 export type Option = { selection: string; label: string; odds: number; prob: number };
-export type MarketDef = { key: string; title: string; market: 'MATCH_WINNER' | 'EXACT_SCORE' | 'MAP_WINNER' | 'CHAMPION' | 'PROP'; matchId: string | null; mapOrder?: number; propId?: string; options: Option[]; open: boolean; mine?: { selection: string; stake: number; odds: string; status: string } | null };
+export type MarketDef = { key: string; title: string; market: 'MATCH_WINNER' | 'EXACT_SCORE' | 'MAP_WINNER' | 'CHAMPION' | 'PROP'; matchId: string | null; mapOrder?: number; propId?: string; result?: string | null; options: Option[]; open: boolean; mine?: { selection: string; stake: number; odds: string; status: string } | null };
 
 export function Markets({ markets, balance, limits, compact }: { markets: MarketDef[]; balance: number | null; limits: { min: number; max: number }; compact?: boolean }) {
   const { t, f, lang } = useI18n();
@@ -37,16 +37,17 @@ export function Markets({ markets, balance, limits, compact }: { markets: Market
       {markets.map((m) => (
         <div key={m.key} className="tile p-3">
           <div className="mb-2 flex items-center justify-between gap-2 text-xs text-mute">
-            <span>{m.title}</span>{!m.open && <span className="inline-flex items-center gap-1"><Lock className="size-3" />{t.predict.closed}</span>}
+            <span>{m.title}</span>{m.result === 'VOID' ? <span>{t.predict.void}</span> : !m.open && !m.result && <span className="inline-flex items-center gap-1"><Lock className="size-3" />{t.predict.closed}</span>}
           </div>
           <div className={cx('grid gap-1.5', m.options.length > 2 ? 'grid-cols-2 sm:grid-cols-3' : 'grid-cols-2')}>
             {m.options.map((o) => {
               const mine = m.mine?.selection === o.selection;
+              const won = !!m.result && m.result === o.selection;
               return (
                 <button key={o.selection} disabled={!m.open || !!m.mine || balance == null} onClick={() => setPick({ m, o })}
                   className={cx('flex items-center justify-between gap-2 rounded-[8px] border px-2.5 py-2 text-left text-sm transition-colors disabled:cursor-not-allowed',
-                    mine ? 'border-gold/60 bg-gold/10' : 'border-frost/10 bg-night/40 enabled:hover:border-violet/60 enabled:hover:bg-violet/10', !m.open && !mine && 'opacity-50')}>
-                  <span className="min-w-0 truncate">{o.label}</span>
+                    won ? 'border-win/60 bg-win/10' : mine ? 'border-gold/60 bg-gold/10' : 'border-frost/10 bg-night/40 enabled:hover:border-violet/60 enabled:hover:bg-violet/10', !m.open && !mine && !won && 'opacity-50')}>
+                  <span className="flex min-w-0 items-center gap-1.5 truncate">{won && <Check className="size-3.5 flex-none text-win" />}{o.label}</span>
                   <span className={cx('nums font-semibold', mine ? 'text-gold' : 'text-violet')}>{o.odds.toFixed(2)}</span>
                 </button>
               );
