@@ -212,7 +212,7 @@ describe('rewards', () => {
     await expect(adjustBalance(admin, u, 600, '')).rejects.toMatchObject({ code: 'reason_required' });
     await adjustBalance(admin, u, 3000, 'Christmas quiz winner');
     const red = await rewards.redeemReward(u, socks.id);
-    expect(red.status).toBe('APPROVED');
+    expect(red.status).toBe('PENDING'); // every reward waits for the organisers
     const [tshirt] = await db.select().from(schema.rewards).where(eq(schema.rewards.slug, 'christmas-beer'));
     await adjustBalance(admin, u, 6000, 'Test top-up');
     const r2 = await rewards.redeemReward(u, tshirt.id);
@@ -295,6 +295,19 @@ describe('groups format, draw and fun bets', () => {
     const knife = m0.props.find((p) => p.key === 'knife')!;
     const bet = await preds.placePrediction(bettor.userId, t.id, { matchId: m0.id, market: 'PROP', propId: knife.id, selection: 'YES', stake: 100 });
     expect(Number(bet.odds)).toBeCloseTo(Number(knife.oddsYes));
+    // Express: two different matches; the same match twice is rejected.
+    const { placeExpress, myExpressBets } = await import('@/server/express');
+    const m1 = data.matches[1];
+    const bigfrag1 = m1.props.find((p) => p.key === 'bigfrag')!;
+    await expect(placeExpress(bettor.userId, t.id, { stake: 50, legs: [
+      { matchId: m0.id, market: 'MATCH_WINNER', selection: m0.teamAId!, title: 'w', pick: 'A' },
+      { matchId: m0.id, market: 'PROP', propId: knife.id, selection: 'NO', title: 'k', pick: 'No' },
+    ] })).rejects.toMatchObject({ code: 'express_same_match' });
+    const xbet = await placeExpress(bettor.userId, t.id, { stake: 50, legs: [
+      { matchId: m0.id, market: 'MATCH_WINNER', selection: m0.teamAId!, title: 'w', pick: 'A' },
+      { matchId: m1.id, market: 'PROP', propId: bigfrag1.id, selection: 'YES', title: 'b', pick: 'Yes' },
+    ] });
+    expect(xbet.legs).toBe(2);
     const nicks = (teamId: string) => data.teams.find((x) => x.id === teamId)!.members.map((mm) => mm.player);
     for (const m of data.matches) {
       const stats = [...nicks(m.teamAId!).map((p) => ({ p, side: 'A' as const })), ...nicks(m.teamBId!).map((p) => ({ p, side: 'B' as const }))]
@@ -312,17 +325,22 @@ describe('groups format, draw and fun bets', () => {
     await resolveProp(admin, knife.id, 'YES');
     const after = (await db.select().from(schema.wallets).where(eq(schema.wallets.userId, bettor.userId)))[0].balance;
     expect(after - before).toBe(bet.potentialPayout);
-    // Weapon events settle the knife/Zeus/molotov bets by themselves.
+    // Weapon events settle the knife/Zeus bets by themselves.
     const { setMapEvents } = await import('@/server/props');
     const [map0] = await db.select().from(schema.matchMaps).where(eq(schema.matchMaps.matchId, m0.id));
     await setMapEvents(admin, map0.id, { knifeKills: 0, zeusKills: 1, fireKills: 0 });
     const after2 = await db.select().from(schema.matchProps).where(eq(schema.matchProps.matchId, m0.id));
     expect(after2.find((p) => p.key === 'zeus')!.result).toBe('YES');
-    expect(after2.find((p) => p.key === 'molotov')!.result).toBe('NO');
+    expect(after2.find((p) => p.key === 'shame')!.result).toBe('NO');
+    expect(after2.find((p) => p.key === 'blowout')!.result).toBe('NO');
+    expect(after2.find((p) => p.key === 'pistols')!.result).toBe('VOID'); // manual maps have no round history
+    const [xs] = await myExpressBets(bettor.userId);
+    expect(xs.status).toBe('WON');
+    expect(xs.payout).toBe(Math.floor(50 * Number(xs.legs[0].odds) * Number(xs.legs[1].odds)));
     // Safety net: weapon bets without data get refunded after the grace period.
     const { voidStaleProps } = await import('@/server/props');
     expect(await voidStaleProps(admin, -60_000)).toBeGreaterThan(0);
-    const leftover = await db.select().from(schema.matchProps).where(sql`${schema.matchProps.key} in ('knife','zeus','molotov') and ${schema.matchProps.result} is null`);
+    const leftover = await db.select().from(schema.matchProps).where(sql`${schema.matchProps.key} in ('knife','zeus') and ${schema.matchProps.result} is null`);
     expect(leftover.filter((x) => data.matches.some((mm) => mm.id === x.matchId))).toHaveLength(0);
     // Match-winner settlement must not touch prop bets.
     const [settledBet] = await db.select().from(schema.predictions).where(eq(schema.predictions.id, bet.id));

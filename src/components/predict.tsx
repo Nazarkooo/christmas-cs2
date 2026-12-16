@@ -1,7 +1,8 @@
 'use client';
 // Prediction markets with live odds, stake input and a confirmation dialog.
 import { useRouter } from 'next/navigation';
-import { Check, Coins, Lock } from 'lucide-react';
+import { Check, Coins, Layers, Lock } from 'lucide-react';
+import { slip } from '@/lib/express-store';
 import { useState } from 'react';
 import { act, ApiError } from '@/lib/client';
 import { fmtNum } from '@/lib/format';
@@ -10,7 +11,7 @@ import { Button, cx } from './ui/basic';
 import { burstConfetti, Input, Modal } from './ui/interactive';
 
 export type Option = { selection: string; label: string; odds: number; prob: number };
-export type MarketDef = { key: string; title: string; market: 'MATCH_WINNER' | 'EXACT_SCORE' | 'MAP_WINNER' | 'CHAMPION' | 'PROP'; matchId: string | null; mapOrder?: number; propId?: string; result?: string | null; options: Option[]; open: boolean; mine?: { selection: string; stake: number; odds: string; status: string } | null };
+export type MarketDef = { key: string; title: string; market: 'MATCH_WINNER' | 'EXACT_SCORE' | 'MAP_WINNER' | 'CHAMPION' | 'PROP'; matchId: string | null; mapOrder?: number; propId?: string; matchLabel?: string; result?: string | null; options: Option[]; open: boolean; mine?: { selection: string; stake: number; odds: string; status: string } | null };
 
 export function Markets({ markets, balance, limits, compact }: { markets: MarketDef[]; balance: number | null; limits: { min: number; max: number }; compact?: boolean }) {
   const { t, f, lang } = useI18n();
@@ -57,7 +58,11 @@ export function Markets({ markets, balance, limits, compact }: { markets: Market
         </div>
       ))}
       <Modal open={!!pick} onClose={() => setPick(null)} title={t.predict.confirmTitle}
-        footer={<><Button variant="quiet" onClick={() => setPick(null)}>{t.common.cancel}</Button><Button variant="gold" disabled={busy || stake < limits.min || stake > limits.max || (balance ?? 0) < stake} onClick={place}><Coins className="size-4" />{t.predict.place}</Button></>}>
+        footer={<><Button variant="quiet" onClick={() => setPick(null)}>{t.common.cancel}</Button>
+          {pick && pick.m.matchId && pick.m.market !== 'CHAMPION' && <Button variant="ghost" onClick={() => {
+            const r = slip.add({ key: `${pick.m.key}:${pick.o.selection}`, matchId: pick.m.matchId!, market: pick.m.market as 'MATCH_WINNER', mapOrder: pick.m.mapOrder, propId: pick.m.propId, selection: pick.o.selection, odds: pick.o.odds, title: `${pick.m.matchLabel ?? ''} · ${pick.m.title}`, pick: pick.o.label });
+            toast(r === 'full' ? 'error' : 'ok', r === 'added' ? t.express.added : r === 'replaced' ? t.express.replaced : t.express.full); setPick(null);
+          }}><Layers className="size-4" />{t.express.add}</Button>}<Button variant="gold" disabled={busy || stake < limits.min || stake > limits.max || (balance ?? 0) < stake} onClick={place}><Coins className="size-4" />{t.predict.place}</Button></>}>
         {pick && (
           <div className="space-y-4">
             <div className="tile flex items-center justify-between px-3 py-2.5"><span className="text-sm">{pick.m.title}: <b>{pick.o.label}</b></span><span className="nums text-lg font-semibold text-violet">{pick.o.odds.toFixed(2)}</span></div>

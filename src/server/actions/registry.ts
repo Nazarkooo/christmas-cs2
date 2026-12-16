@@ -10,6 +10,7 @@ import type { UserContext } from '../auth/core';
 import { fail } from '../errors';
 import * as people from '../people';
 import * as props from '../props';
+import { placeExpress } from '../express';
 import { setEntryFeePaid } from '../prizepool';
 import { adjustBalance, placePrediction } from '../predictions';
 import * as reg from '../registration';
@@ -48,7 +49,7 @@ const rewardSchema = z.object({
   slug: z.string().trim().regex(/^[a-z0-9-]{2,40}$/), nameEn: z.string().trim().min(2).max(60), nameUk: z.string().trim().min(2).max(60),
   descEn: z.string().trim().max(300), descUk: z.string().trim().max(300), price: z.number().int().min(1).max(10_000_000),
   stock: z.number().int().min(0).nullable(), imageUrl: imageUrlSchema.transform((v) => v || null), category: z.enum(['MERCH', 'PERK', 'CHRISTMAS', 'OTHER']),
-  requiresApproval: z.boolean(), christmasExclusive: z.boolean(), requiredAchievementKey: z.string().trim().max(40).nullable().transform((v) => v || null),
+  requiresApproval: z.boolean().optional().transform(() => true), christmasExclusive: z.boolean(), requiredAchievementKey: z.string().trim().max(40).nullable().transform((v) => v || null),
   minLevel: z.number().int().min(1).max(100).nullable(), maxPerUser: z.number().int().min(1).max(100).nullable(), active: z.boolean(), sortOrder: z.number().int().min(0).max(1000),
 });
 
@@ -117,7 +118,7 @@ export const adminActions = {
     stats: z.array(z.object({ playerId: id.nullable(), side: z.enum(['A', 'B']), nick: z.string().trim().min(1).max(40), ...statFields })).max(14),
     knifeKills: z.number().int().min(0).max(50).nullable().optional(), zeusKills: z.number().int().min(0).max(50).nullable().optional(), fireKills: z.number().int().min(0).max(80).nullable().optional() }),
   ({ matchId, ...input }, c) => ingest.addManualMap(c.actor, matchId, input as Parameters<typeof ingest.addManualMap>[2])),
-  'match.map_events': action('matches.results', z.object({ mapId: id, knifeKills: z.number().int().min(0).max(50).nullable(), zeusKills: z.number().int().min(0).max(50).nullable(), fireKills: z.number().int().min(0).max(80).nullable() }),
+  'match.map_events': action('matches.results', z.object({ mapId: id, knifeKills: z.number().int().min(0).max(50).nullable(), zeusKills: z.number().int().min(0).max(50).nullable() }),
     ({ mapId, ...ev }, c) => props.setMapEvents(c.actor, mapId, ev)),
   'match.delete_map': action('matches.results', z.object({ mapId: id, reason }), ({ mapId, reason: r }, c) => ingest.deleteMap(c.actor, mapId, r)),
   'match.swap_map': action('matches.results', z.object({ mapId: id }), ({ mapId }, c) => ingest.swapMapSides(c.actor, mapId)),
@@ -157,6 +158,12 @@ async function myPlayer(userId: string) {
 }
 
 export const playerActions = {
+  'express.place': action(null, z.object({ stake: z.number().int().positive(), legs: z.array(z.object({ matchId: id, market: z.enum(['MATCH_WINNER', 'EXACT_SCORE', 'MAP_WINNER', 'PROP']), mapOrder: z.number().int().min(0).max(5).optional(), propId: id.nullable().optional(), selection: z.string().min(1).max(80), expectedOdds: z.number().optional(), title: z.string().min(1).max(200), pick: z.string().min(1).max(100) })).min(2).max(6) }),
+    async (input, c) => {
+      const [w] = await db.select().from(schema.wallets).where(eq(schema.wallets.userId, c.user.id));
+      if (!w) fail(403, 'wallet_not_found');
+      return placeExpress(c.user.id, (await requireCurrentTournament()).id, input);
+    }),
   'prediction.place': action(null, z.object({ matchId: id.nullable().optional(), market: z.enum(['MATCH_WINNER', 'EXACT_SCORE', 'MAP_WINNER', 'CHAMPION', 'PROP']), mapOrder: z.number().int().min(0).max(5).optional(), propId: id.nullable().optional(), selection: z.string().min(1).max(64), stake: z.number().int(), expectedOdds: z.number().optional() }),
     async (input, c) => {
       const [w] = await db.select().from(schema.wallets).where(eq(schema.wallets.userId, c.user.id));

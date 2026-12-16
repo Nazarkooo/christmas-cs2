@@ -86,6 +86,7 @@ export const en = {
     champion: 'Tournament champion', championLead: 'Pick the champion before the playoffs begin.',
     categories: { WELCOME_BONUS: 'Welcome bonus', PREDICTION_STAKE: 'Prediction stake', PREDICTION_PAYOUT: 'Prediction payout', PREDICTION_REFUND: 'Prediction refund', REWARD_REDEMPTION: 'Reward redemption', REWARD_REFUND: 'Reward refund', ADMIN_ADJUSTMENT: 'Adjustment', CHALLENGE_REWARD: 'Challenge reward' },
   },
+  express: { title: 'Express', add: 'Add to express', added: 'Added to express', replaced: 'Replaced: one event per match in an express', full: 'An express holds up to 6 events', needTwo: 'Add at least 2 events from different matches', rule: 'Events from different matches only. Wins if every event wins; a refunded event counts as 1.00.', total: 'Total odds', place: 'Place express', placed: 'Express placed', mine: 'My expresses', legs: 'events' },
   predict: {
     winner: 'Match winner', exact: 'Exact score', map: 'Map {n} winner', champion: 'Champion', stake: 'Stake', odds: 'Odds', payout: 'Potential payout', profit: 'Potential profit',
     place: 'Place prediction', placed: 'Prediction placed', confirmTitle: 'Confirm prediction', confirmText: 'You stake {stake} APC on {pick} at {odds}. If it wins you receive {payout} APC.',
@@ -142,7 +143,7 @@ export const en = {
     insufficient_balance: 'Not enough AppexCoins.', invalid_amount: 'Enter a whole, non-zero amount.', wallet_not_found: 'This user has no wallet.',
     predictions_disabled: 'Predictions are turned off.', predictions_paused: 'Predictions are paused by the organisers.', stake_limits: 'Stake must be between {min} and {max} APC.',
     market_closed: 'Predictions for this market are closed.', invalid_selection: 'This option is not available.', odds_changed: 'Odds changed to {odds}. Review and confirm again.',
-    duplicate_prediction: 'You already have a prediction on this market.', match_not_found: 'Match not found.', rewards_disabled: 'The rewards shop is closed.',
+    duplicate_prediction: 'You already have a prediction on this market.', express_same_match: 'An express can hold only one event from each match.', express_legs: 'An express needs {min}–{max} events from different matches.', match_not_found: 'Match not found.', rewards_disabled: 'The rewards shop is closed.',
     reward_not_found: 'Reward not found.', reward_requirements: 'You do not meet the requirements yet.', out_of_stock: 'Out of stock.', invalid_transition: 'Cannot change status from {from} to {to}.',
     already_started: 'The tournament has already started.', not_enough_teams: 'At least two approved teams are needed.', team_roster_incomplete: '{team} does not have a full roster.',
     odd_team_count: 'Swiss needs an even number of teams.', no_active_swiss: 'There is no active Swiss stage.', round_not_finished: 'Confirm every match of the current round first.',
@@ -257,6 +258,7 @@ export const uk: DeepPartialStrings<Dict> = {
     champion: 'Чемпіон турніру', championLead: 'Оберіть чемпіона до старту плей-офф.',
     categories: { WELCOME_BONUS: 'Вітальний бонус', PREDICTION_STAKE: 'Ставка на прогноз', PREDICTION_PAYOUT: 'Виграш прогнозу', PREDICTION_REFUND: 'Повернення ставки', REWARD_REDEMPTION: 'Обмін на нагороду', REWARD_REFUND: 'Повернення за нагороду', ADMIN_ADJUSTMENT: 'Коригування', CHALLENGE_REWARD: 'Нагорода за виклик' },
   },
+  express: { title: 'Експрес', add: 'В експрес', added: 'Додано в експрес', replaced: 'Замінено: в експресі лише одна подія з матчу', full: 'В експресі максимум 6 подій', needTwo: 'Додайте щонайменше 2 події з різних матчів', rule: 'Лише події з різних матчів. Виграє, якщо зіграли всі; повернена подія рахується як 1.00.', total: 'Загальний коефіцієнт', place: 'Зробити експрес', placed: 'Експрес прийнято', mine: 'Мої експреси', legs: 'подій' },
   predict: {
     winner: 'Переможець матчу', exact: 'Точний рахунок', map: 'Переможець мапи {n}', champion: 'Чемпіон', stake: 'Ставка', odds: 'Коефіцієнт', payout: 'Можлива виплата', profit: 'Можливий прибуток',
     place: 'Зробити прогноз', placed: 'Прогноз прийнято', confirmTitle: 'Підтвердіть прогноз', confirmText: 'Ви ставите {stake} APC на «{pick}» з коефіцієнтом {odds}. Якщо прогноз зіграє, отримаєте {payout} APC.',
@@ -313,7 +315,7 @@ export const uk: DeepPartialStrings<Dict> = {
     insufficient_balance: 'Не вистачає AppexCoins.', invalid_amount: 'Введіть ціле ненульове число.', wallet_not_found: 'У користувача немає гаманця.',
     predictions_disabled: 'Прогнози вимкнено.', predictions_paused: 'Організатори призупинили прогнози.', stake_limits: 'Ставка має бути від {min} до {max} APC.',
     market_closed: 'Прогнози на цей ринок закрито.', invalid_selection: 'Цей варіант недоступний.', odds_changed: 'Коефіцієнт змінився на {odds}. Перевірте й підтвердіть ще раз.',
-    duplicate_prediction: 'У вас уже є прогноз на цей ринок.', match_not_found: 'Матч не знайдено.', rewards_disabled: 'Магазин нагород закрито.',
+    duplicate_prediction: 'У вас уже є прогноз на цей ринок.', express_same_match: 'В експресі може бути лише одна подія з кожного матчу.', express_legs: 'В експресі має бути {min}–{max} подій з різних матчів.', match_not_found: 'Матч не знайдено.', rewards_disabled: 'Магазин нагород закрито.',
     reward_not_found: 'Нагороду не знайдено.', reward_requirements: 'Ви ще не виконали умови.', out_of_stock: 'Немає в наявності.', invalid_transition: 'Не можна змінити статус з {from} на {to}.',
     already_started: 'Турнір уже стартував.', not_enough_teams: 'Потрібно щонайменше дві схвалені команди.', team_roster_incomplete: 'У команди {team} неповний склад.',
     odd_team_count: 'Для швейцарки потрібна парна кількість команд.', no_active_swiss: 'Немає активного швейцарського етапу.', round_not_finished: 'Спершу підтвердьте всі матчі поточного раунду.',

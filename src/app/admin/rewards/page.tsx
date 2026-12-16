@@ -25,7 +25,7 @@ export default async function RewardsAdmin() {
     { name: 'price', label: 'Price (APC)', type: 'number' as const, required: true }, { name: 'stock', label: 'Stock (empty = unlimited)', type: 'number' as const, nullable: true },
     { name: 'imageUrl', label: 'Image', type: 'image' as const },
     { name: 'category', label: 'Category', type: 'select' as const, options: ['MERCH', 'PERK', 'CHRISTMAS', 'OTHER'].map((v) => ({ value: v, label: v })) },
-    { name: 'requiresApproval', label: 'Requires admin approval', type: 'checkbox' as const }, { name: 'christmasExclusive', label: 'Christmas exclusive', type: 'checkbox' as const },
+{ name: 'christmasExclusive', label: 'Christmas exclusive', type: 'checkbox' as const },
     { name: 'requiredAchievementKey', label: 'Required achievement', type: 'select' as const, options: [{ value: '', label: '—' }, ...ACHIEVEMENTS.map((a) => ({ value: a.key, label: a.nameEn }))] },
     { name: 'minLevel', label: 'Min level (optional)', type: 'number' as const, nullable: true }, { name: 'maxPerUser', label: 'Max per person (optional)', type: 'number' as const, nullable: true },
     { name: 'sortOrder', label: 'Sort order', type: 'number' as const }, { name: 'active', label: 'Active (visible in shop)', type: 'checkbox' as const },

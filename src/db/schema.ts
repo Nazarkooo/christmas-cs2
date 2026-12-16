@@ -444,6 +444,35 @@ export const matchProps = pgTable('match_props', {
   createdAt: created(),
 }, (t) => [uniqueIndex('match_prop_key_idx').on(t.matchId, t.key)]);
 
+// Express (accumulator) bets: 2–6 selections from different matches; wins only if every leg wins (void legs count as 1.00).
+export const expressBets = pgTable('express_bets', {
+  id: id(),
+  userId: text('user_id').notNull().references(() => users.id),
+  tournamentId: text('tournament_id').notNull().references(() => tournaments.id),
+  stake: integer('stake').notNull(),
+  odds: numeric('odds', { precision: 10, scale: 2 }).notNull(),
+  potentialPayout: integer('potential_payout').notNull(),
+  status: predictionStatus('status').notNull().default('OPEN'),
+  payout: integer('payout'),
+  stakeTransactionId: text('stake_transaction_id').references(() => transactions.id),
+  createdAt: created(),
+  settledAt: timestamp('settled_at', { withTimezone: true }),
+}, (t) => [index('express_user_idx').on(t.userId), check('express_stake_positive', sql`${t.stake} > 0`)]);
+
+export const expressLegs = pgTable('express_legs', {
+  id: id(),
+  expressId: text('express_id').notNull().references(() => expressBets.id, { onDelete: 'cascade' }),
+  matchId: text('match_id').notNull().references(() => matches.id),
+  market: predictionMarket('market').notNull(),
+  mapOrder: integer('map_order').notNull().default(0),
+  propId: text('prop_id').references(() => matchProps.id),
+  selection: text('selection').notNull(),
+  odds: numeric('odds', { precision: 6, scale: 2 }).notNull(),
+  title: text('title').notNull(),   // snapshot for display, e.g. "PortuGays – Snow Patrol · Переможець матчу"
+  pick: text('pick').notNull(),     // e.g. "PortuGays" or "Так"
+  status: text('status').notNull().default('OPEN'), // OPEN | WON | LOST | VOID
+}, (t) => [uniqueIndex('express_one_leg_per_match').on(t.expressId, t.matchId), index('express_leg_match_idx').on(t.matchId), check('express_leg_status', sql`${t.status} in ('OPEN','WON','LOST','VOID')`)]);
+
 export const predictionSettlements = pgTable('prediction_settlements', {
   id: id(),
   predictionId: text('prediction_id').notNull().unique().references(() => predictions.id),

@@ -7,6 +7,7 @@ import { getDict } from '@/i18n/server';
 import { fmtDate, fmtNum } from '@/lib/format';
 import { getCurrentUser } from '@/server/auth/current';
 import { matchMarketDefs, myPredictions } from '@/server/markets-view';
+import { myExpressBets } from '@/server/express';
 import { league, openMarkets, userEconomy } from '@/server/views';
 
 export const metadata: Metadata = { title: 'AppexCoins' };
@@ -18,6 +19,7 @@ export default async function CoinsPage() {
   const user = await getCurrentUser();
   const eco = user ? await userEconomy(user.id) : null;
   const mine = await myPredictions(user?.id, L.tournament.id);
+  const xbets = user ? await myExpressBets(user.id) : [];
   const open = await openMarkets(L);
   const limits = { min: L.settings.minStake, max: L.settings.maxStake };
   const champ = open.champion;
@@ -91,6 +93,22 @@ export default async function CoinsPage() {
                 </ul>
               ) : <p className="py-4 text-center text-sm text-mute">{t.coins.noPredictions}</p>}
             </Panel>
+            {xbets.length > 0 && (
+              <Panel className="p-5">
+                <SectionTitle title={t.express.mine} />
+                <ul className="space-y-2 text-sm">
+                  {xbets.map((b) => (
+                    <li key={b.id} className="tile px-3 py-2.5">
+                      <div className="flex items-center justify-between gap-2"><span>{b.legs.length} {t.express.legs} @ <b className="nums text-violet">{Number(b.odds).toFixed(2)}</b></span><Badge tone={statusTone(b.status)}>{(t.status as Record<string, string>)[b.status]}</Badge></div>
+                      <ul className="mt-2 space-y-1">{b.legs.map((l) => (
+                        <li key={l.id} className="flex items-center gap-2 text-xs"><span className={cx('size-1.5 flex-none rounded-full', l.status === 'WON' ? 'bg-win' : l.status === 'LOST' ? 'bg-loss' : l.status === 'VOID' ? 'bg-faint' : 'bg-violet')} /><span className="min-w-0 flex-1 truncate text-mute">{l.title}: <span className="text-snow">{l.pick}</span></span><span className="nums text-mute">{Number(l.odds).toFixed(2)}</span></li>
+                      ))}</ul>
+                      <div className="mt-1.5 text-right text-xs text-mute nums">{fmtNum(b.stake, lang)} → {fmtNum(b.status === 'OPEN' ? b.potentialPayout : b.payout ?? 0, lang)}</div>
+                    </li>
+                  ))}
+                </ul>
+              </Panel>
+            )}
             <Panel className="p-5">
               <SectionTitle title={t.coins.history} />
               {eco.txs.length ? (

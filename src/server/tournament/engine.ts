@@ -8,6 +8,7 @@ import { buildTeamForms, marketsFor, refundMatchPredictions, settleChampionPredi
 import { getSettings } from '../settings';
 import { refreshDerived } from '../stats/derived';
 import { addDefaultProps, autoSettleProps } from '../props';
+import { settleExpressLegsForMatch, voidExpressLegsForMatch } from '../express';
 import { DEFAULT_SETTINGS, requireCurrentTournament } from './current';
 import { loadTournamentData, playedFromMatches, seriesSummary, teamName, type TournamentData } from './data';
 import {
@@ -305,6 +306,7 @@ export async function updateMatch(actor: Actor, matchId: string, patch: MatchPat
     if (touchesTeams) {
       const [{ n }] = await tx.select({ n: sql<number>`count(*)::int` }).from(schema.predictions).where(eq(schema.predictions.matchId, matchId));
       if (n > 0) await refundMatchPredictions(tx, actor, matchId, 'Match line-up or format changed');
+      await voidExpressLegsForMatch(tx, actor, matchId);
     }
     const next: Partial<typeof schema.matches.$inferInsert> = { ...patch, updatedAt: new Date() };
     if (patch.status === 'LIVE' && !m.startedAt) next.startedAt = new Date();
@@ -345,6 +347,7 @@ export async function cancelMatch(actor: Actor, matchId: string, reason: string)
     if (stage.type === 'PLAYOFF') fail(400, 'cannot_cancel_playoff');
     await tx.update(schema.matches).set({ status: 'CANCELLED', updatedAt: new Date() }).where(eq(schema.matches.id, matchId));
     const refunded = await refundMatchPredictions(tx, actor, matchId, `Match cancelled: ${reason}`);
+    await voidExpressLegsForMatch(tx, actor, matchId);
     await audit(tx, actor, 'match.cancel', 'match', matchId, { status: m.status }, { status: 'CANCELLED', refunded }, reason);
   });
 }
@@ -390,6 +393,7 @@ export async function confirmResult(actor: Actor, matchId: string) {
     if (m.nextMatchId) await tx.update(schema.matches).set(m.nextSlot === 'A' ? { teamAId: sum.winner } : { teamBId: sum.winner }).where(eq(schema.matches.id, m.nextMatchId));
     if (m.loserNextMatchId) await tx.update(schema.matches).set(m.loserNextSlot === 'A' ? { teamAId: loserId } : { teamBId: loserId }).where(eq(schema.matches.id, m.loserNextMatchId));
     const settled = await settleMatchPredictions(tx, actor, { ...after, winnerId: sum.winner }, maps);
+    await settleExpressLegsForMatch(tx, actor, { ...after, winnerId: sum.winner }, maps);
     await autoSettleProps(tx, actor, matchId);
     const wName = teamName(before, sum.winner), lName = teamName(before, loserId);
     await activity(tx, 'result', `${wName} beat ${lName} ${sum.mapsA > sum.mapsB ? `${sum.mapsA}-${sum.mapsB}` : `${sum.mapsB}-${sum.mapsA}`}`,

@@ -1,4 +1,4 @@
-// Daily Vercel Cron: refunds knife / Zeus / molotov bets that still have no data 24 h after the match.
+// Daily Vercel Cron: refunds knife / Zeus bets that still have no data 24 h after the match.
 import { NextResponse } from 'next/server';
 import { voidStaleProps } from '@/server/props';
 

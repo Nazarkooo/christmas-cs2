@@ -116,6 +116,32 @@ export function championMarket(data: TournamentData, forms: Map<string, TeamForm
 
 export type PlaceInput = { matchId?: string | null; market: Market; mapOrder?: number; propId?: string | null; selection: string; stake: number; expectedOdds?: number };
 
+/** Current odds for one selection (shared by single predictions and express legs). */
+export function quoteSelection(data: TournamentData, forms: Map<string, TeamForm>, s: SiteSettings, input: Omit<PlaceInput, 'stake'>): { odds: number; mapOrder: number } {
+  let mapOrder = 0;
+  if (input.market === 'CHAMPION') {
+    const cm = championMarket(data, forms, s);
+    if (!cm.open) fail(400, 'market_closed');
+    const opt = cm.options.find((o) => o.selection === input.selection);
+    if (!opt) fail(400, 'invalid_selection');
+    return { odds: opt!.odds, mapOrder };
+  }
+  const match = data.matches.find((m) => m.id === input.matchId);
+  if (!match) fail(404, 'match_not_found');
+  const mk = marketsFor(data, forms, match!, s);
+  if (!mk || !mk.open) fail(400, 'market_closed');
+  let opt;
+  if (input.market === 'PROP') {
+    const prop = mk!.props.find((p) => p.id === input.propId);
+    if (!prop || prop.result) fail(400, 'market_closed');
+    opt = prop!.options.find((o) => o.selection === input.selection);
+  } else if (input.market === 'MATCH_WINNER') opt = mk!.winner.find((o) => o.selection === input.selection);
+  else if (input.market === 'EXACT_SCORE') opt = mk!.exactScore.find((o) => o.selection === input.selection);
+  else { mapOrder = input.mapOrder || 0; opt = mk!.maps.find((m) => m.mapOrder === mapOrder)?.options.find((o) => o.selection === input.selection); }
+  if (!opt) fail(400, 'invalid_selection');
+  return { odds: opt!.odds, mapOrder };
+}
+
 export async function placePrediction(userId: string, tournamentId: string, input: PlaceInput) {
   const s = await getSettings();
   if (!s.features.predictions) fail(400, 'predictions_disabled');
@@ -123,30 +149,7 @@ export async function placePrediction(userId: string, tournamentId: string, inpu
   if (!Number.isInteger(input.stake) || input.stake < s.minStake || input.stake > s.maxStake) fail(400, 'stake_limits', { min: s.minStake, max: s.maxStake });
   const data = await loadTournamentData(tournamentId);
   const forms = buildTeamForms(data);
-  let odds: number;
-  let mapOrder = 0;
-  if (input.market === 'CHAMPION') {
-    const cm = championMarket(data, forms, s);
-    if (!cm.open) fail(400, 'market_closed');
-    const opt = cm.options.find((o) => o.selection === input.selection);
-    if (!opt) fail(400, 'invalid_selection');
-    odds = opt!.odds;
-  } else {
-    const match = data.matches.find((m) => m.id === input.matchId);
-    if (!match) fail(404, 'match_not_found');
-    const mk = marketsFor(data, forms, match!, s);
-    if (!mk || !mk.open) fail(400, 'market_closed');
-    let opt;
-    if (input.market === 'PROP') {
-      const prop = mk!.props.find((p) => p.id === input.propId);
-      if (!prop || prop.result) fail(400, 'market_closed');
-      opt = prop!.options.find((o) => o.selection === input.selection);
-    } else if (input.market === 'MATCH_WINNER') opt = mk!.winner.find((o) => o.selection === input.selection);
-    else if (input.market === 'EXACT_SCORE') opt = mk!.exactScore.find((o) => o.selection === input.selection);
-    else { mapOrder = input.mapOrder || 0; opt = mk!.maps.find((m) => m.mapOrder === mapOrder)?.options.find((o) => o.selection === input.selection); }
-    if (!opt) fail(400, 'invalid_selection');
-    odds = opt!.odds;
-  }
+  const { odds, mapOrder } = quoteSelection(data, forms, s, input);
   if (input.expectedOdds != null && Math.abs(input.expectedOdds - odds!) > 0.001) fail(409, 'odds_changed', { odds: odds!.toFixed(2) });
   const payout = payoutFor(input.stake, odds!);
   try {

@@ -52,7 +52,7 @@ export async function redeemReward(userId: string, rewardId: string) {
     if (!row.active) fail(404, 'reward_not_found');
     if (row.stock !== null && row.stock <= 0) fail(400, 'out_of_stock');
     const [red] = await tx.insert(schema.rewardRedemptions).values({
-      rewardId, userId, price: row.price, status: row.requires_approval ? 'PENDING' : 'APPROVED',
+      rewardId, userId, price: row.price, status: 'PENDING', // every reward is confirmed by the organisers
     }).returning();
     const { tx: ledger } = await postLedger(tx, {
       userId, amount: -row.price, category: 'REWARD_REDEMPTION', reason: `Redeemed: ${reward.nameEn}`,

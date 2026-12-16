@@ -7,8 +7,8 @@ import { DEFAULT_SETTINGS } from './tournament/current';
 import { getSettings, saveSettings } from './settings';
 
 export const REWARD_CATALOGUE = [
-  { slug: 'socks', nameEn: 'Appexoft Socks', nameUk: 'Шкарпетки Appexoft', descEn: 'Warm winter socks with the Appexoft pattern.', descUk: 'Теплі зимові шкарпетки з візерунком Appexoft.', price: 3000, category: 'MERCH', requiresApproval: false, sortOrder: 1 },
-  { slug: 'mug', nameEn: 'Appexoft Mug', nameUk: 'Чашка Appexoft', descEn: 'Ceramic mug for the post-match tea.', descUk: 'Керамічна чашка для чаю після матчу.', price: 4500, category: 'MERCH', requiresApproval: false, sortOrder: 3 },
+  { slug: 'socks', nameEn: 'Appexoft Socks', nameUk: 'Шкарпетки Appexoft', descEn: 'Warm winter socks with the Appexoft pattern.', descUk: 'Теплі зимові шкарпетки з візерунком Appexoft.', price: 3000, category: 'MERCH', requiresApproval: true, sortOrder: 1 },
+  { slug: 'mug', nameEn: 'Appexoft Mug', nameUk: 'Чашка Appexoft', descEn: 'Ceramic mug for the post-match tea.', descUk: 'Керамічна чашка для чаю після матчу.', price: 4500, category: 'MERCH', requiresApproval: true, sortOrder: 2 },
   { slug: 'christmas-beer', nameEn: 'Bottle of Christmas beer', nameUk: 'Пляшка пива «Різдвяне»', descEn: 'A bottle of dark Christmas beer — for the after-final celebration (18+).', descUk: 'Пляшка темного різдвяного пива — на святкування після фіналу (18+).', price: 6000, category: 'CHRISTMAS', requiresApproval: true, christmasExclusive: true, sortOrder: 3 },
   { slug: 'day-off', nameEn: '+1 Day Off', nameUk: '+1 вихідний', descEn: 'One extra paid day off, agreed with your manager.', descUk: 'Один додатковий оплачуваний вихідний за погодженням з керівником.', price: 25000, category: 'PERK', requiresApproval: true, maxPerUser: 1, sortOrder: 7 },
 ];
@@ -38,6 +38,8 @@ export async function seed(opts: { withRewards?: boolean } = {}) {
   }
   // The league's monobank jar (public donation link, not a secret).
   { const cur = await getSettings(db); if (!cur.prizePool.jarUrl) await saveSettings(db, { prizePool: { ...cur.prizePool, jarUrl: 'https://send.monobank.ua/jar/AUgb97SCEe' } }); }
+  // Every reward is approved by the organisers.
+  await db.update(schema.rewards).set({ requiresApproval: true });
   // Retired rewards stay in history but leave the shop.
   await db.update(schema.rewards).set({ active: false }).where(inArray(schema.rewards.slug, ['sticker-pack', 't-shirt', 'hoodie', 'mystery-box', 'company-bonus', 'golden-snowflake-badge', 'helper-scarf']));
   const [t] = await db.select().from(schema.tournaments).limit(1);
