@@ -47,7 +47,7 @@ async function activeTeamOf(ex: Executor, playerId: string) {
   return m || null;
 }
 
-type PlayerInput = { fullName: string; email: string; nickname: string; steamUrl: string; avatarUrl?: string | null; discord?: string | null };
+type PlayerInput = { fullName: string; email: string; nickname: string; steamUrl: string; avatarUrl?: string | null; discord?: string | null; telegram?: string | null };
 const withEmail = <T extends { email?: string }>(p: T) => ({ ...p, email: p.email ? p.email : placeholderEmail() });
 
 // Resolve or create a player profile + Steam account for a registrant. Runs inside the registration transaction.
@@ -65,6 +65,7 @@ async function upsertPlayer(tx: Tx, p: PlayerInput, check: SteamCheck, opts: { f
     if (!opts.forTeam) fail(409, 'already_registered', { nick: p.nickname });
     if (await activeTeamOf(tx, owner.player.id)) fail(409, 'already_in_team', { nick: p.nickname });
     if (p.discord && p.discord !== owner.player.discord) await tx.update(schema.playerProfiles).set({ discord: p.discord }).where(eq(schema.playerProfiles.id, owner.player.id));
+    if (p.telegram && p.telegram !== owner.player.telegram) await tx.update(schema.playerProfiles).set({ telegram: p.telegram }).where(eq(schema.playerProfiles.id, owner.player.id));
     return owner.player;
   }
   if (owner && !owner.player) fail(409, 'steam_already_registered', { nick: p.nickname });
@@ -75,7 +76,7 @@ async function upsertPlayer(tx: Tx, p: PlayerInput, check: SteamCheck, opts: { f
   await recordSteamCheck(tx, acc.id, check, 'AUTO');
   const [player] = await tx.insert(schema.playerProfiles).values({
     fullName: p.fullName, email: p.email.toLowerCase(), nickname: p.nickname, avatarUrl: p.avatarUrl || check.avatarUrl || null,
-    steamAccountId: acc.id, freeAgent: opts.freeAgent, discord: p.discord ?? null,
+    steamAccountId: acc.id, freeAgent: opts.freeAgent, discord: p.discord ?? null, telegram: p.telegram ?? null,
   }).returning();
   return player;
 }

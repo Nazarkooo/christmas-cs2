@@ -37,6 +37,8 @@ export const siteSettingsSchema = z.object({
   musicDefaultOn: z.boolean().default(true),
   musicDefaultVolume: z.number().min(0).max(1).default(0.15),
   snowIntensity: z.enum(['off', 'low', 'medium', 'high']).default('medium'),
+  // false = registered teams and players are hidden from the public site (organisers still see everything).
+  publicRosters: z.boolean().default(true),
   donations: z.object({
     coinsPerUah: z.number().min(0).max(100).default(2),       // 500 ₴ → 1 000 AppexCoins
     playerMin: z.number().int().min(0).max(100000).default(500),

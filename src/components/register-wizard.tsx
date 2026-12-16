@@ -9,16 +9,18 @@ import { useI18n } from './providers';
 import { Avatar, Badge, Button, cx, LinkButton, statusTone } from './ui/basic';
 import { burstConfetti, Field, Input, Toggle } from './ui/interactive';
 
-type P = { fullName: string; email: string; nickname: string; steamUrl: string; discord: string };
-const emptyP = (): P => ({ fullName: '', email: '', nickname: '', steamUrl: '', discord: '' });
+type P = { fullName: string; email: string; nickname: string; steamUrl: string; discord: string; telegram: string };
+const emptyP = (): P => ({ fullName: '', email: '', nickname: '', steamUrl: '', discord: '', telegram: '' });
 type Result = { nickname: string; status: string; message: string; hours: number | null }[];
 
+const cleanTg = (v: string) => v.trim().replace(/^(https?:\/\/)?(t\.me|telegram\.me)\//i, '').replace(/^@/, '');
+const tgOk = (v: string) => /^[A-Za-z][A-Za-z0-9_]{4,31}$/.test(cleanTg(v));
 export type SpectatorCfg = { enabled: boolean; min: number; rate: number; jarUrl: string; charityName: string; playerMin: number };
 export function RegisterWizard({ teamSize, minHours, freeAgents, spectator }: { teamSize: number; minHours: number; freeAgents: boolean; spectator: SpectatorCfg }) {
   const { t, f } = useI18n();
   const router = useRouter();
   const [type, setType] = useState<'SOLO' | 'TEAM' | 'SPECTATOR' | null>(null);
-  const [fan, setFan] = useState({ fullName: '', nickname: '', password: '', password2: '' });
+  const [fan, setFan] = useState({ fullName: '', nickname: '', telegram: '', password: '', password2: '' });
   const [fanDone, setFanDone] = useState(false);
   const [step, setStep] = useState(0);
   const [solo, setSolo] = useState<P & { avatarUrl: string; joinFreeAgents: boolean }>({ ...emptyP(), avatarUrl: '', joinFreeAgents: true });
@@ -34,7 +36,7 @@ export function RegisterWizard({ teamSize, minHours, freeAgents, spectator }: { 
     setBusy(true); setError(null); setIssues({});
     try {
       if (type === 'SPECTATOR') {
-        await post('/api/register/spectator', { fullName: fan.fullName, nickname: fan.nickname, password: fan.password });
+        await post('/api/register/spectator', { fullName: fan.fullName, nickname: fan.nickname, telegram: fan.telegram, password: fan.password });
         setFanDone(true); burstConfetti(); router.refresh(); return;
       }
       if (type === 'SOLO') {
@@ -56,9 +58,9 @@ export function RegisterWizard({ teamSize, minHours, freeAgents, spectator }: { 
     if (!file) return;
     try { set(await readImageFile(file)); setError(null); } catch (e) { setError((t.errors as Record<string, string>)[(e as Error).message] ?? t.errors.generic); }
   };
-  const valid = (p: P) => p.fullName.trim().length >= 3 && (!p.email.trim() || /\S+@\S+\.\S+/.test(p.email)) && p.nickname.trim().length >= 2 && /steamcommunity\.com\/(id|profiles)\/|^7656119\d{10}$/.test(p.steamUrl.trim()) && /^@?[A-Za-z0-9._]{2,32}(#\d{4})?$/.test(p.discord.trim());
+  const valid = (p: P) => p.fullName.trim().length >= 3 && (!p.email.trim() || /\S+@\S+\.\S+/.test(p.email)) && p.nickname.trim().length >= 2 && /steamcommunity\.com\/(id|profiles)\/|^7656119\d{10}$/.test(p.steamUrl.trim()) && /^@?[A-Za-z0-9._]{2,32}(#\d{4})?$/.test(p.discord.trim()) && tgOk(p.telegram);
   const canNext = step === 0 ? !!type
-    : type === 'SPECTATOR' ? fan.fullName.trim().length >= 3 && fan.nickname.trim().length >= 2 && fan.password.length >= 10 && fan.password === fan.password2
+    : type === 'SPECTATOR' ? fan.fullName.trim().length >= 3 && fan.nickname.trim().length >= 2 && tgOk(fan.telegram) && fan.password.length >= 10 && fan.password === fan.password2
     : type === 'SOLO' ? valid(solo)
       : step === 1 ? team.teamName.trim().length >= 2 && /^[A-Za-z0-9]{2,5}$/.test(team.tag)
         : step === 2 ? team.players.every(valid) : true;
@@ -69,6 +71,7 @@ export function RegisterWizard({ teamSize, minHours, freeAgents, spectator }: { 
       <Field label={t.register.nickname} error={issues[`${prefix}nickname`]}><Input value={p.nickname} onChange={(e) => set({ nickname: e.target.value })} maxLength={24} required /></Field>
       <Field label={t.register.steamUrl} error={issues[`${prefix}steamUrl`]}><Input value={p.steamUrl} onChange={(e) => set({ steamUrl: e.target.value })} placeholder="https://steamcommunity.com/id/…" inputMode="url" required /></Field>
       <Field label={t.register.discord} hint={t.register.discordHint} error={issues[`${prefix}discord`]}><Input value={p.discord} onChange={(e) => set({ discord: e.target.value })} placeholder="nickname" autoComplete="off" required /></Field>
+      <Field label={t.register.telegram} hint={t.register.telegramHint} error={issues[`${prefix}telegram`] ?? (p.telegram.trim() && !tgOk(p.telegram) ? t.errors.telegram_invalid : undefined)}><Input value={p.telegram} onChange={(e) => set({ telegram: e.target.value })} placeholder="@username" autoComplete="off" required /></Field>
     </div>
   );
 
@@ -140,6 +143,7 @@ export function RegisterWizard({ teamSize, minHours, freeAgents, spectator }: { 
             <div className="space-y-4">
               <Field label={t.register.fullName} hint={t.register.fanNameHint}><Input value={fan.fullName} onChange={(e) => setFan((s) => ({ ...s, fullName: e.target.value }))} autoComplete="name" required /></Field>
               <Field label={t.register.fanNick} hint={t.register.fanNickHint}><Input value={fan.nickname} onChange={(e) => setFan((s) => ({ ...s, nickname: e.target.value }))} maxLength={24} autoComplete="username" required /></Field>
+              <Field label={t.register.telegram} hint={t.register.telegramHint} error={fan.telegram.trim() && !tgOk(fan.telegram) ? t.errors.telegram_invalid : undefined}><Input value={fan.telegram} onChange={(e) => setFan((s) => ({ ...s, telegram: e.target.value }))} placeholder="@username" autoComplete="off" required /></Field>
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field label={t.auth.password} hint={t.register.fanPwHint}><Input type="password" value={fan.password} onChange={(e) => setFan((s) => ({ ...s, password: e.target.value }))} autoComplete="new-password" required /></Field>
                 <Field label={t.register.fanPw2} error={fan.password2 && fan.password !== fan.password2 ? t.register.fanPwMismatch : undefined}><Input type="password" value={fan.password2} onChange={(e) => setFan((s) => ({ ...s, password2: e.target.value }))} autoComplete="new-password" required /></Field>
@@ -198,17 +202,17 @@ export function RegisterWizard({ teamSize, minHours, freeAgents, spectator }: { 
             <div className="space-y-4">
               {type === 'SPECTATOR' ? (
                 <dl className="grid gap-2 text-sm sm:grid-cols-2">
-                  {[[t.register.fullName, fan.fullName], [t.register.fanNick, fan.nickname]].map(([k, v]) => <div key={k} className="tile px-3 py-2"><dt className="text-xs text-mute">{k}</dt><dd className="truncate">{v}</dd></div>)}
+                  {[[t.register.fullName, fan.fullName], [t.register.fanNick, fan.nickname], [t.register.telegram, '@' + cleanTg(fan.telegram)]].map(([k, v]) => <div key={k} className="tile px-3 py-2"><dt className="text-xs text-mute">{k}</dt><dd className="truncate">{v}</dd></div>)}
                   <p className="text-xs text-mute sm:col-span-2">{f(t.register.fanReview, { min: spectator.min, coins: Math.floor(spectator.min * spectator.rate), charity: spectator.charityName })}</p>
                 </dl>
               ) : type === 'SOLO' ? (
                 <dl className="grid gap-2 text-sm sm:grid-cols-2">
-                  {[[t.register.fullName, solo.fullName], [t.register.nickname, solo.nickname], [t.register.steamUrl, solo.steamUrl], [t.register.discord, solo.discord]].map(([k, v]) => <div key={k} className="tile px-3 py-2"><dt className="text-xs text-mute">{k}</dt><dd className="truncate">{v}</dd></div>)}
+                  {[[t.register.fullName, solo.fullName], [t.register.nickname, solo.nickname], [t.register.steamUrl, solo.steamUrl], [t.register.discord, solo.discord], [t.register.telegram, '@' + cleanTg(solo.telegram)]].map(([k, v]) => <div key={k} className="tile px-3 py-2"><dt className="text-xs text-mute">{k}</dt><dd className="truncate">{v}</dd></div>)}
                 </dl>
               ) : (
                 <>
                   <p className="display text-xl font-semibold">{team.teamName} <span className="text-mute">[{team.tag}]</span></p>
-                  <ul className="space-y-1.5 text-sm">{team.players.map((p, i) => <li key={i} className="tile flex flex-wrap gap-x-4 gap-y-1 px-3 py-2"><span className="font-medium">{p.nickname}</span>{team.captainIndex === i && <Crown className="size-4 text-gold" />}<span className="text-mute">{p.fullName}</span><span className="text-violet">@{p.discord.replace(/^@/, '')}</span><span className="truncate text-faint">{p.steamUrl}</span></li>)}</ul>
+                  <ul className="space-y-1.5 text-sm">{team.players.map((p, i) => <li key={i} className="tile flex flex-wrap gap-x-4 gap-y-1 px-3 py-2"><span className="font-medium">{p.nickname}</span>{team.captainIndex === i && <Crown className="size-4 text-gold" />}<span className="text-mute">{p.fullName}</span><span className="text-violet">@{p.discord.replace(/^@/, '')}</span><span className="text-frost">TG @{cleanTg(p.telegram)}</span><span className="truncate text-faint">{p.steamUrl}</span></li>)}</ul>
                 </>
               )}
               {type !== 'SPECTATOR' && <p className="text-xs text-faint">{f(t.register.lead, { h: minHours })}</p>}

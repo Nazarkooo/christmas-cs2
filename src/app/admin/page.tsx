@@ -48,6 +48,14 @@ export default async function AdminOverview() {
         <AdminAction action="settings.save" payload={{ registrationOpen: !s.registrationOpen }} label={s.registrationOpen ? tr(lang, 'Close registration', 'Закрити реєстрацію') : tr(lang, 'Open registration', 'Відкрити реєстрацію')} variant={s.registrationOpen ? 'danger' : 'gold'} size="md"
           confirm={s.registrationOpen ? tr(lang, 'Sign-up forms will stop accepting new players and spectators.', 'Форми реєстрації перестануть приймати нових гравців і глядачів.') : tr(lang, 'Players and spectators will be able to register right away.', 'Гравці й глядачі зможуть зареєструватися одразу.')} done="Saved" />
       </Panel>
+      <Panel className={cx('flex flex-wrap items-center gap-4 p-5', s.publicRosters ? 'border-frost/15' : 'border-violet/40')}>
+        <span className={cx('size-3 rounded-full', s.publicRosters ? 'bg-frost/60' : 'bg-violet shadow-[0_0_10px_#a274ff]')} aria-hidden />
+        <div className="min-w-0 flex-1">
+          <p className="font-semibold text-snow">{s.publicRosters ? tr(lang, 'Teams and players are public', 'Команди й гравці видимі всім') : tr(lang, 'Teams and players are hidden from visitors', 'Команди й гравці приховані від відвідувачів')}</p>
+          <p className="text-sm text-mute">{s.publicRosters ? tr(lang, 'Everyone sees registered teams, players and coin leaders.', 'Усі бачать зареєстровані команди, гравців і рейтинг коїнів.') : tr(lang, 'Visitors see the tournament as empty. You (staff) still see everything.', 'Відвідувачі бачать турнір «порожнім». Ви (організатори) бачите все.')}</p>
+        </div>
+        <AdminAction action="settings.save" payload={{ publicRosters: !s.publicRosters }} label={s.publicRosters ? tr(lang, 'Hide teams', 'Приховати команди') : tr(lang, 'Show teams', 'Показати команди')} variant={s.publicRosters ? 'ghost' : 'gold'} size="md" done="Saved" />
+      </Panel>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
         {tiles.map(([l, v, href]) => <Link key={l} href={href ?? '#'} className="panel p-4 hover:border-violet/40"><Stat label={l} value={v} /></Link>)}
       </div>

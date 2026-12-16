@@ -91,7 +91,7 @@ export async function createStaffUser(actor: Actor, input: { username: string; e
   return { username: res.u.username, link: res.link };
 }
 
-export async function updatePlayerProfile(actor: Actor, playerId: string, patch: { fullName?: string; nickname?: string; discord?: string; email?: string; avatarUrl?: string | null; freeAgent?: boolean }) {
+export async function updatePlayerProfile(actor: Actor, playerId: string, patch: { fullName?: string; nickname?: string; discord?: string; telegram?: string; email?: string; avatarUrl?: string | null; freeAgent?: boolean }) {
   await db.transaction(async (tx) => {
     const [before] = await tx.select().from(schema.playerProfiles).where(eq(schema.playerProfiles.id, playerId)).for('update');
     if (!before) fail(404, 'player_not_found');

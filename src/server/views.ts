@@ -23,7 +23,11 @@ export const league = cache(async () => {
   const settings = await getSettings();
   if (!tournament) return null;
   await autoLockStartedMatches().catch(() => undefined);
-  const data = await loadTournamentData(tournament.id);
+  const full = await loadTournamentData(tournament.id);
+  // Rosters can be hidden from the public before the official start; staff always see them.
+  const viewer = settings.publicRosters ? null : await getCurrentUser().catch(() => null);
+  const hideRosters = !settings.publicRosters && !(viewer && viewer.permissions.size > 0);
+  const data: TournamentData = hideRosters ? { ...full, teams: [], matches: [], stats: [] } : full;
   const rows = mapRowsFor(data);
   const aggs = aggregatePlayers(rows);
   const awards = computeAwards(aggs, settings.awards);
@@ -36,7 +40,7 @@ export const league = cache(async () => {
   const memberOf = new Map<string, string>();
   for (const t of data.teams) for (const m of t.members.filter((x) => x.active)) memberOf.set(m.playerId, t.id);
   const inTournament = new Set([...memberOf.keys(), ...regs.filter((r) => r.playerId && r.status !== 'REJECTED').map((r) => r.playerId!)]);
-  const players: PlayerLite[] = profiles.filter((p) => inTournament.has(p.id)).map((p) => {
+  const players: PlayerLite[] = profiles.filter((p) => !hideRosters && inTournament.has(p.id)).map((p) => {
     const team = data.teams.find((t) => t.id === memberOf.get(p.id));
     return { id: p.id, nickname: p.nickname, fullName: p.fullName, avatarUrl: p.avatarUrl, teamId: team?.id ?? null, teamName: team?.name ?? null, teamTag: team?.tag ?? null, freeAgent: p.freeAgent, userId: p.userId };
   });
@@ -180,6 +184,7 @@ export async function openMarkets(L: League) {
 }
 
 export async function coinLeaders(limit = 50) {
+  if (!(await getSettings()).publicRosters) { const v = await getCurrentUser().catch(() => null); if (!v || !v.permissions.size) return []; }
   return db.select({ userId: schema.wallets.userId, balance: schema.wallets.balance, earned: schema.wallets.totalEarned, nickname: schema.playerProfiles.nickname, playerId: schema.playerProfiles.id, avatarUrl: schema.playerProfiles.avatarUrl })
     .from(schema.wallets).innerJoin(schema.playerProfiles, eq(schema.playerProfiles.userId, schema.wallets.userId)).orderBy(desc(schema.wallets.balance)).limit(limit);
 }

@@ -48,6 +48,8 @@ export async function seed(opts: { withRewards?: boolean } = {}) {
   // One-off: registration starts closed; organisers open it with the switch in Admin (never re-closed by later deploys).
   { const [flag] = await db.select().from(schema.settings).where(eq(schema.settings.key, 'once_reg_closed_v1'));
     if (!flag) { await saveSettings(db, { registrationOpen: false }); await db.insert(schema.settings).values({ key: 'once_reg_closed_v1', value: { at: new Date().toISOString() } }); } }
+  { const [flag] = await db.select().from(schema.settings).where(eq(schema.settings.key, 'once_rosters_hidden_v1'));
+    if (!flag) { await saveSettings(db, { publicRosters: false }); await db.insert(schema.settings).values({ key: 'once_rosters_hidden_v1', value: { at: new Date().toISOString() } }); } }
   // Every reward is approved by the organisers.
   await db.update(schema.rewards).set({ requiresApproval: true });
   // Retired rewards stay in history but leave the shop.

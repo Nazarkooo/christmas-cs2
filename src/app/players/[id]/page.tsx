@@ -14,7 +14,7 @@ export default async function PlayerPage({ params }: { params: Promise<{ id: str
   const { t, f, lang } = await getDict();
   const L = await league();
   const p = L?.playerById.get(id);
-  if (!L || !p) notFound();
+  if (!L || !p || !L.playerById.has(p.id)) notFound();
   const x = await playerExtras(id);
   const a = L.aggs.find((r) => r.playerId === id);
   const metrics = (await computeMetrics(L.data, L.aggs)).get(id);

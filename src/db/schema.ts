@@ -46,6 +46,7 @@ export const users = pgTable('users', {
   status: userStatus('status').notNull().default('PENDING_ACTIVATION'),
   lang: text('lang').notNull().default('uk'),
   spectator: boolean('spectator').notNull().default(false), // registered as a spectator (no player profile)
+  telegram: text('telegram'),                                // spectator's Telegram username for contact
   displayName: text('display_name'),                          // spectator's full name, to match donation comments
   lastLoginAt: ts('last_login_at'),
   createdAt: created(),
@@ -140,6 +141,7 @@ export const playerProfiles = pgTable('player_profiles', {
   freeAgent: boolean('free_agent').notNull().default(false),
   approved: boolean('approved').notNull().default(false),
   discord: text('discord'), // Discord username, required for new registrations
+  telegram: text('telegram'), // Telegram username for contact, required for new registrations
   entryFeePaid: boolean('entry_fee_paid').notNull().default(false),
   entryFeePaidAt: timestamp('entry_fee_paid_at', { withTimezone: true }),
   createdAt: created(),

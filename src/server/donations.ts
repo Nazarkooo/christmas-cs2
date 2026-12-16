@@ -79,12 +79,12 @@ export async function spectatorsList() {
   const ids = users.map((u) => u.id);
   const dons = await db.select().from(schema.donations).where(inArray(schema.donations.userId, ids));
   const wallets = await db.select().from(schema.wallets).where(inArray(schema.wallets.userId, ids));
-  return users.map((u) => ({ id: u.id, username: u.username, displayName: u.displayName, status: u.status, createdAt: u.createdAt,
+  return users.map((u) => ({ id: u.id, username: u.username, displayName: u.displayName, telegram: u.telegram, status: u.status, createdAt: u.createdAt,
     donated: dons.filter((d) => d.userId === u.id).reduce((a, d) => a + d.amount, 0), balance: wallets.find((w) => w.userId === u.id)?.balance ?? 0 }));
 }
 
 /** Public sign-up as a spectator: account works right away; coins arrive once the donation is confirmed. */
-export async function registerSpectator(input: { fullName: string; nickname: string; password: string }) {
+export async function registerSpectator(input: { fullName: string; nickname: string; telegram: string; password: string }) {
   const s = await getSettings();
   if (!s.donations.spectatorsEnabled) fail(400, 'spectators_disabled');
   if (!s.registrationOpen) fail(400, 'registration_closed');
@@ -96,13 +96,13 @@ export async function registerSpectator(input: { fullName: string; nickname: str
       if (taken || takenP) fail(409, 'nickname_taken', { nick });
       const [u] = await tx.insert(schema.users).values({
         username: nick, email: `spectator-${crypto.randomUUID().slice(0, 12)}@${NO_EMAIL_DOMAIN}`, passwordHash: await hashPassword(input.password),
-        mustChangePassword: false, status: 'ACTIVE', spectator: true, displayName: input.fullName.trim(),
+        mustChangePassword: false, status: 'ACTIVE', spectator: true, displayName: input.fullName.trim(), telegram: input.telegram,
       }).returning();
       const [role] = await tx.select().from(schema.roles).where(eq(schema.roles.key, 'SPECTATOR'));
       if (role) await tx.insert(schema.userRoles).values({ userId: u.id, roleId: role.id }).onConflictDoNothing();
       await ensureWallet(tx, u.id);
       await notify(tx, u.id, 'registration', 'Вітаємо на трибунах!', `Задонатьте від ${s.donations.spectatorMin} ₴ у банку глядачів, у коментарі — прізвище та ім’я. За кожну гривню — ${s.donations.coinsPerUah} AppexCoins.`, '/coins');
-      await audit(tx, { id: u.id, name: nick }, 'spectator.register', 'user', u.id, null, { nickname: nick, fullName: input.fullName });
+      await audit(tx, { id: u.id, name: nick }, 'spectator.register', 'user', u.id, null, { nickname: nick, fullName: input.fullName, telegram: input.telegram });
       return { userId: u.id, username: nick };
     });
   } catch (e) {

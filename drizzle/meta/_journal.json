@@ -57,6 +57,13 @@
       "when": 1797397674198,
       "tag": "0007_discord",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797421777879,
+      "tag": "0008_telegram",
+      "breakpoints": true
     }
   ]
 }

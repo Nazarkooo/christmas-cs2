@@ -27,7 +27,7 @@ const admin = { id: null as string | null, name: 'test-admin' };
 let n = 0;
 const person = (team: string) => {
   n++;
-  return { fullName: `Player Number${n}`, email: `p${n}@appexoft.com`, nickname: `${team}_p${n}`, steamUrl: `https://steamcommunity.com/profiles/765611980000${String(10000 + n)}`, discord: `player${n}` };
+  return { fullName: `Player Number${n}`, email: `p${n}@appexoft.com`, nickname: `${team}_p${n}`, steamUrl: `https://steamcommunity.com/profiles/765611980000${String(10000 + n)}`, discord: `player${n}`, telegram: `tg_player${n}` };
 };
 const teamNames = ['Frostbite', 'Snowfall', 'Reindeer', 'Nutcracker'];
 const teamIds: string[] = [];
@@ -90,8 +90,8 @@ describe('registration and accounts', () => {
     const [w0] = await db.select().from(schema.wallets).where(eq(schema.wallets.userId, p0.userId!));
     expect(w0.balance).toBe(2000);
     // Spectator: account right away, coins after the donation; money counts as charity, not prize pool.
-    const fan = await registerSpectator({ fullName: 'Олена Глядачка', nickname: 'fan_olena', password: 'CheerLoud123' });
-    await expect(registerSpectator({ fullName: 'Інша', nickname: 'FAN_OLENA', password: 'CheerLoud123' })).rejects.toMatchObject({ code: 'nickname_taken' });
+    const fan = await registerSpectator({ fullName: 'Олена Глядачка', nickname: 'fan_olena', telegram: "tg_fan_demo", password: 'CheerLoud123' });
+    await expect(registerSpectator({ fullName: 'Інша', nickname: 'FAN_OLENA', telegram: "tg_fan_demo", password: 'CheerLoud123' })).rejects.toMatchObject({ code: 'nickname_taken' });
     const d = await recordDonation(admin, { userId: fan.userId, amount: 250 });
     expect(d.kind).toBe('SPECTATOR');
     expect(d.coins).toBe(500);
@@ -269,7 +269,7 @@ describe('fastcup parser', () => {
 describe('optional e-mail and test team', () => {
   it('registers without e-mail and creates a test team', async () => {
     await db.update(schema.tournaments).set({ status: 'REGISTRATION', registrationDeadline: null });
-    const r = await reg.registerSolo({ fullName: 'No Mail Person', email: '', nickname: 'nomail', steamUrl: 'https://steamcommunity.com/profiles/76561198099999991', discord: 'nomail', joinFreeAgents: true, avatarUrl: null });
+    const r = await reg.registerSolo({ fullName: 'No Mail Person', email: '', nickname: 'nomail', steamUrl: 'https://steamcommunity.com/profiles/76561198099999991', discord: 'nomail', telegram: 'tg_player_demo', joinFreeAgents: true, avatarUrl: null });
     const [p] = await db.select().from(schema.playerProfiles).where(eq(schema.playerProfiles.id, r.playerId));
     expect(p.email).toMatch(/@no-email\.invalid$/);
     const team = await reg.createTestTeam(admin);

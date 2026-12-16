@@ -29,7 +29,7 @@ export default async function SpectatorsAdmin() {
             {list.map((u) => (
               <li key={u.id} className="flex flex-wrap items-center gap-3 py-3">
                 <Avatar name={u.username} size={36} />
-                <div className="min-w-0 flex-1"><p className="font-medium">{u.username}</p><p className="truncate text-xs text-mute">{u.displayName} · {fmtDate(u.createdAt, lang)}</p></div>
+                <div className="min-w-0 flex-1"><p className="font-medium">{u.username}</p><p className="truncate text-xs text-mute">{u.displayName}{u.telegram ? <> · <a href={`https://t.me/${u.telegram}`} target="_blank" rel="noreferrer" className="text-frost hover:underline">TG @{u.telegram}</a></> : ''} · {fmtDate(u.createdAt, lang)}</p></div>
                 <Badge tone={u.donated ? 'win' : 'loss'}>{u.donated ? `${fmtNum(u.donated, lang)} ₴` : tr(lang, 'No donation yet', 'Ще без донату')}</Badge>
                 <Badge tone="gold">{fmtNum(u.balance, lang)} APC</Badge>
                 <Badge tone={statusTone(u.status)}>{(t.status as Record<string, string>)[u.status]}</Badge>
