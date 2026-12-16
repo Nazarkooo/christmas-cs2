@@ -40,7 +40,7 @@ export default async function SettingsAdmin() {
         <SettingsForm action="settings.save" initial={flat} columns={3}
           fields={[{ name: 'musicEnabled', label: tr(lang, 'Christmas soundtrack', 'Різдвяна музика'), type: 'checkbox', cast: 'bool' },
             { name: 'musicDefaultOn', label: tr(lang, 'On by default (starts at the first click)', 'Увімкнена за замовчуванням (стартує з першого кліку)'), type: 'checkbox', cast: 'bool' },
-            { name: 'musicTracks', label: tr(lang, 'Playlist: one track per line, "Title | https://…mp3". Empty = built-in public-domain carols. Use only tracks you have the right to play.', 'Плейлист: по треку на рядок, «Назва | https://…mp3». Порожньо = вбудовані колядки з public domain. Лише треки, на які є права.'), type: 'textarea', cast: 'tracks' },
+            { name: 'musicTracks', label: tr(lang, 'Playlist: one track per line, "Title | https://…mp3". Empty = Shchedryk (built in). Use only tracks you have the right to play.', 'Плейлист: по треку на рядок, «Назва | https://…mp3». Порожньо = лише «Щедрик» (вбудований). Лише треки, на які є права.'), type: 'textarea', cast: 'tracks' },
             { name: 'musicDefaultVolume', label: tr(lang, 'Default volume (0–1)', 'Гучність за замовчуванням (0–1)'), type: 'number', step: 0.05, cast: 'number' },
             { name: 'snowIntensity', label: tr(lang, 'Snowfall', 'Сніг'), type: 'select', options: ['off', 'low', 'medium', 'high'].map((x) => ({ value: x, label: x })) }]} />
       </Panel>
