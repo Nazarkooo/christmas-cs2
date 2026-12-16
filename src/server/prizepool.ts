@@ -65,7 +65,10 @@ export async function getPrizePool(): Promise<PrizePool> {
   const prizeJar = pickJar(all, cfg.jarUrl, !cfg.charityJarUrl);
   const charityJar = pickJar(all, cfg.charityJarUrl, false);
   const goal = cfg.goal || prizeJar?.goal || cfg.entryFee * maxPlayers;
-  const collected = prizeJar ? prizeJar.balance : totals.players.total + cfg.extra;
+  // One shared jar (no separate charity jar): the jar holds players' and spectators' money together,
+  // so the spectators' donations recorded by organisers are taken out of the prize pool.
+  const sharedJar = !!prizeJar && !cfg.charityJarUrl;
+  const collected = prizeJar ? Math.max(0, prizeJar.balance - (sharedJar ? totals.spectators.total : 0)) : totals.players.total + cfg.extra;
   return { enabled: cfg.enabled, jarUrl: cfg.jarUrl, entryFee: cfg.entryFee, goal, collected, paidPlayers: n, maxPlayers,
     source: prizeJar ? 'monobank' : 'manual', updatedAt: all?.at ?? null, shares: splitPool(collected, goal, cfg.split),
     coinsPerUah: s.donations.coinsPerUah, spectatorMin: s.donations.spectatorMin, spectatorsEnabled: s.donations.spectatorsEnabled,
