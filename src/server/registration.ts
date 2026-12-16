@@ -184,7 +184,7 @@ export async function createAccountForPlayer(tx: Tx, playerId: string, startingB
   void startingBalance;
   await ensureWallet(tx, userId!);
   await syncDonationCoins(tx, userId!);
-  await notify(tx, userId, 'registration', 'Registration approved', 'Welcome to the Appexoft Christmas CS2 League!', '/me');
+  await notify(tx, userId, 'registration', 'Заявку схвалено', 'Ласкаво просимо до Appexoft Christmas CS2 League!', '/me');
   return { playerId, nickname: player.nickname, username: username!, email: player.email, token, activationLink: token ? `${appUrl()}/activate/${token}` : null, emailed: false };
 }
 
@@ -228,7 +228,7 @@ export async function approveRegistration(actor: Actor, registrationId: string) 
       await activity(tx, 'team_approved', `Team ${team.name} joined the league`, `Команда ${team.name} в лізі`, `/teams/${team.id}`, reg.tournamentId);
       for (const a of accounts) {
         const [p] = await tx.select({ userId: schema.playerProfiles.userId }).from(schema.playerProfiles).where(eq(schema.playerProfiles.id, a.playerId));
-        await notify(tx, p.userId, 'team', `${team.name} approved`, 'Your roster is confirmed.', `/teams/${team.id}`);
+        await notify(tx, p.userId, 'team', `Команду ${team.name} схвалено`, 'Склад підтверджено.', `/teams/${team.id}`);
       }
     }
     await tx.update(schema.registrations).set({ status: 'APPROVED', reviewedById: actor.id, reviewedAt: new Date() }).where(eq(schema.registrations.id, reg.id));
@@ -284,7 +284,7 @@ export async function manualSteamDecision(actor: Actor, playerId: string, decisi
       status: decision, steamId64: row.acc.steamId64, visibility: row.acc.visibility, cs2Minutes: hours != null ? hours * 60 : row.acc.cs2Minutes,
       personaName: row.acc.personaName, avatarUrl: row.acc.avatarUrl, message: `Manual review: ${note}`,
     }, 'MANUAL', actor.id);
-    await notify(tx, row.player.userId, 'steam', decision === 'VERIFIED' ? 'Steam profile verified' : 'Steam verification failed', note);
+    await notify(tx, row.player.userId, 'steam', decision === 'VERIFIED' ? 'Steam-профіль підтверджено' : 'Steam-профіль не пройшов перевірку', note);
     await audit(tx, actor, 'steam.manual_review', 'player', playerId, { status: row.acc.status }, { status: decision, hours }, note);
   });
 }
@@ -358,7 +358,7 @@ export async function invitePlayer(actor: Actor, teamId: string, playerId: strin
     if (await rosterCount(tx, teamId) >= s.teamSize + 2) fail(400, 'roster_full');
     const [inv] = await tx.insert(schema.teamInvites).values({ teamId, playerId, invitedById: actor.id }).onConflictDoNothing().returning();
     const [p] = await tx.select().from(schema.playerProfiles).where(eq(schema.playerProfiles.id, playerId));
-    await notify(tx, p.userId, 'invite', `Invitation from ${team.name}`, 'Open your profile to accept or decline.', '/me');
+    await notify(tx, p.userId, 'invite', `Запрошення від ${team.name}`, 'Відкрийте профіль, щоб прийняти або відхилити.', '/me');
     await audit(tx, actor, 'team.invite', 'team', teamId, null, { playerId });
     return inv;
   });
@@ -376,7 +376,7 @@ export async function respondInvite(actor: Actor, inviteId: string, playerId: st
       await addPlayerToTeam(tx, actor, inv.teamId, playerId, starters.length >= s.teamSize ? 'SUBSTITUTE' : 'STARTER');
       const [team] = await tx.select().from(schema.teams).where(eq(schema.teams.id, inv.teamId));
       const [cap] = team.captainId ? await tx.select().from(schema.playerProfiles).where(eq(schema.playerProfiles.id, team.captainId)) : [];
-      await notify(tx, cap?.userId, 'team', 'Invitation accepted', 'A free agent joined your roster.', `/teams/${team.id}`);
+      await notify(tx, cap?.userId, 'team', 'Запрошення прийнято', 'Вільний гравець приєднався до складу.', `/teams/${team.id}`);
     }
   });
 }

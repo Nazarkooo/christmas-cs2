@@ -146,3 +146,35 @@ h1, h2, h3, .display { font-family: var(--font-display); letter-spacing: -0.01em
 .pc-charity-btn{background:linear-gradient(180deg,#9af0c8,#3fbf7f);clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%);transition:filter .2s}
 .pc-charity-btn:hover{filter:brightness(1.08)}
 .pc-charity-btn:focus-visible{outline:2px solid #C9E5FF;outline-offset:3px}
+
+/* ── Heart of hope ─────────────────────────────────────────────────── */
+.hoh-wrap{border:1px solid rgb(94 230 168/.22);border-radius:18px;background:radial-gradient(70% 90% at 18% 40%,rgb(34 182 115/.14),transparent 65%),linear-gradient(180deg,rgb(18 14 36/.9),rgb(12 9 24/.95))}
+.hoh-aura{position:absolute;inset:6% 4%;border-radius:50%;background:radial-gradient(closest-side,rgb(94 230 168/var(--glow)),rgb(34 182 115/calc(var(--glow)*.35)) 55%,transparent);filter:blur(22px);transition:opacity 1s}
+.hoh-svg{overflow:visible;filter:drop-shadow(0 0 calc(6px + 18px * var(--glow)) rgb(94 230 168/calc(var(--glow)*.7)))}
+.hoh-beat{transform-origin:110px 100px;animation:hoh-beat 2.4s ease-in-out infinite}
+@keyframes hoh-beat{0%,40%,100%{transform:scale(1)}12%{transform:scale(1.025)}24%{transform:scale(1.008)}32%{transform:scale(1.02)}}
+.hoh-kick .hoh-beat{animation:hoh-kick .9s ease-out 1,hoh-beat 2.4s ease-in-out .9s infinite}
+@keyframes hoh-kick{0%{transform:scale(1)}30%{transform:scale(1.07)}100%{transform:scale(1)}}
+.hoh-level{transition:transform 1.8s cubic-bezier(.2,.75,.2,1)}
+.hoh-wave{animation:hoh-wave 5.5s linear infinite}
+.hoh-wave2{animation:hoh-wave 8s linear infinite reverse}
+@keyframes hoh-wave{from{transform:translateX(0)}to{transform:translateX(110px)}}
+.hoh-p{opacity:0;animation:hoh-rise 3.6s ease-in infinite}
+@keyframes hoh-rise{0%{opacity:0;transform:translateY(20px)}25%{opacity:.85}100%{opacity:0;transform:translateY(-34px)}}
+.hoh-tick line{stroke:rgb(201 229 255/.18);stroke-width:1.2}
+.hoh-tick circle{fill:rgb(201 229 255/.18);transition:fill .6s}
+.hoh-tick-on line{stroke:rgb(94 230 168/.7)}
+.hoh-tick-on circle{fill:#5ee6a8;filter:drop-shadow(0 0 4px #5ee6a8)}
+.hoh-ms-on{animation:hoh-ms .8s ease-out 1}
+@keyframes hoh-ms{0%{box-shadow:0 0 0 0 rgb(94 230 168/.6)}100%{box-shadow:0 0 0 10px rgb(94 230 168/0)}}
+.hoh-complete .hoh-aura{animation:hoh-halo 3s ease-in-out infinite}
+@keyframes hoh-halo{50%{transform:scale(1.08);opacity:.85}}
+.hoh-btn{border-radius:12px;background:linear-gradient(180deg,#9af0c8,#34c27f 55%,#1f9a62);box-shadow:0 8px 24px -8px rgb(52 194 127/.65),inset 0 1px 0 rgb(255 255 255/.45);transition:transform .15s ease,box-shadow .2s ease,filter .2s}
+.hoh-btn:hover{filter:brightness(1.06);box-shadow:0 10px 34px -6px rgb(94 230 168/.8),inset 0 1px 0 rgb(255 255 255/.5)}
+.hoh-btn:active{transform:translateY(1px) scale(.99)}
+.hoh-btn:focus-visible{outline:2px solid #C9E5FF;outline-offset:3px}
+@media (prefers-reduced-motion:reduce){.hoh-beat,.hoh-wave,.hoh-wave2,.hoh-p,.hoh-kick .hoh-beat,.hoh-complete .hoh-aura,.hoh-ms-on{animation:none!important}.hoh-p{opacity:.5}.hoh-level{transition:none}}
+.no-scrollbar{scrollbar-width:none}
+.no-scrollbar::-webkit-scrollbar{display:none}
+/* notifications dropdown: opaque so the navigation never shows through */
+.notif-panel{border-radius:14px;border:1px solid rgb(201 229 255/.12);background:#17122b;box-shadow:0 24px 60px -12px rgb(0 0 0/.85),0 0 0 1px rgb(0 0 0/.3)}

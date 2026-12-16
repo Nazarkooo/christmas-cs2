@@ -111,7 +111,7 @@ export async function refreshDerived(tournamentId: string) {
         if (!ins.length) continue;
         unlocked.add(d.id);
         await tx.insert(schema.xpEvents).values({ playerId, amount: d.xp, reason: `Achievement: ${d.nameEn}`, sourceKey: `ach:${d.key}:${playerId}` }).onConflictDoNothing();
-        await notify(tx, player.userId, 'achievement', `Achievement unlocked: ${d.nameEn}`, d.descEn, `/players/${playerId}#achievements`);
+        await notify(tx, player.userId, 'achievement', `Нове досягнення: ${d.nameUk}`, d.descUk, `/players/${playerId}#achievements`);
         await activity(tx, 'achievement', `${player.nickname} unlocked ${d.nameEn}`, `${player.nickname} отримав досягнення «${d.nameUk}»`, `/players/${playerId}`, tournamentId);
       }
       const achXp = defs.filter((d) => unlocked.has(d.id)).reduce((sum, d) => sum + d.xp, 0);

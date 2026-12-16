@@ -231,7 +231,7 @@ export async function confirmSwissRound(actor: Actor, tournamentId: string, roun
     await activity(tx, 'pairings', `Swiss round ${round} pairings are out`, `Пари ${round}-го раунду швейцарки опубліковано`, '/tournament', tournamentId);
     await audit(tx, actor, 'swiss.confirm_round', 'tournament', tournamentId, null, { round, pairings });
     // Tell players about their next match.
-    for (const p of pairings) await notifyTeams(tx, data, [p.teamA, p.teamB], 'match', `Round ${round}: ${teamName(data, p.teamA)} vs ${teamName(data, p.teamB)}`, 'Your next match is scheduled.', '/matches');
+    for (const p of pairings) await notifyTeams(tx, data, [p.teamA, p.teamB], 'match', `Раунд ${round}: ${teamName(data, p.teamA)} проти ${teamName(data, p.teamB)}`, 'Ваш наступний матч заплановано.', '/matches');
   });
 }
 
@@ -280,7 +280,7 @@ export async function generatePlayoffs(actor: Actor, tournamentId: string) {
     await tx.update(schema.tournamentStages).set({ status: 'ACTIVE' }).where(eq(schema.tournamentStages.id, stage!.id));
     await activity(tx, 'playoffs', 'The playoff bracket is set', 'Сітку плей-офф сформовано', '/tournament#bracket', tournamentId);
     await audit(tx, actor, 'playoffs.generate', 'tournament', tournamentId, null, { qualified: qualified.map((q) => q.teamId) });
-    await notifyTeams(tx, data, qualified.map((q) => q.teamId), 'tournament', 'Qualified for the playoffs!', 'Your team made it to the bracket.', '/tournament#bracket');
+    await notifyTeams(tx, data, qualified.map((q) => q.teamId), 'tournament', 'Вихід у плей-офф!', 'Ваша команда потрапила в сітку.', '/tournament#bracket');
   });
 }
 
@@ -401,9 +401,9 @@ export async function confirmResult(actor: Actor, matchId: string) {
     if (mvp) {
       const [p] = await tx.select().from(schema.playerProfiles).where(eq(schema.playerProfiles.id, mvp.id));
       await activity(tx, 'mvp', `${p.nickname} is the match MVP (${mvp.rating.toFixed(2)})`, `${p.nickname} — MVP матчу (${mvp.rating.toFixed(2)})`, `/players/${p.id}`, m.tournamentId);
-      await notify(tx, p.userId, 'mvp', 'You are the match MVP!', `${wName} vs ${lName}`, `/matches/${matchId}`);
+      await notify(tx, p.userId, 'mvp', 'Ви MVP матчу!', `${wName} проти ${lName}`, `/matches/${matchId}`);
     }
-    await notifyTeams(tx, before, [m.teamAId, m.teamBId], 'result', `Result: ${wName} won`, `${wName} ${Math.max(sum.mapsA, sum.mapsB)}-${Math.min(sum.mapsA, sum.mapsB)} ${lName}`, `/matches/${matchId}`);
+    await notifyTeams(tx, before, [m.teamAId, m.teamBId], 'result', `Результат: перемогли ${wName}`, `${wName} ${Math.max(sum.mapsA, sum.mapsB)}-${Math.min(sum.mapsA, sum.mapsB)} ${lName}`, `/matches/${matchId}`);
     await audit(tx, actor, 'match.confirm', 'match', matchId, { status: m.status }, { winner: sum.winner, mapsA: sum.mapsA, mapsB: sum.mapsB, settled });
     await maybeCompleteTournament(tx, actor, m.tournamentId);
     return { winnerId: sum.winner, settled };

@@ -72,7 +72,7 @@ async function evaluate(tx: Tx, actor: Actor, expressId: string) {
   const close = (status: 'WON' | 'LOST' | 'REFUNDED', payout: number) => tx.update(schema.expressBets).set({ status, payout, settledAt: new Date() }).where(eq(schema.expressBets.id, expressId));
   if (legs.some((l) => l.status === 'LOST')) {
     await close('LOST', 0);
-    await notify(tx, bet.userId, 'prediction', 'Express lost', `${legs.length} legs`, '/coins');
+    await notify(tx, bet.userId, 'prediction', 'Експрес не зіграв', `Подій: ${legs.length}`, '/coins');
     return;
   }
   if (legs.some((l) => l.status === 'OPEN')) return;
@@ -80,14 +80,14 @@ async function evaluate(tx: Tx, actor: Actor, expressId: string) {
   if (!winning.length) {
     await close('REFUNDED', bet.stake);
     await postLedger(tx, { userId: bet.userId, amount: bet.stake, category: 'PREDICTION_REFUND', reason: 'Express refunded: every leg was void', idempotencyKey: `xrefund:${bet.id}`, refType: 'express', refId: bet.id, actorId: actor.id });
-    await notify(tx, bet.userId, 'prediction', `Express refunded: +${bet.stake} APC`, '', '/coins');
+    await notify(tx, bet.userId, 'prediction', `Експрес повернено: +${bet.stake} APC`, '', '/coins');
     return;
   }
   const odds = Math.min(EXPRESS_MAX_ODDS, Math.round(winning.reduce((a, l) => a * Number(l.odds), 1) * 100) / 100);
   const payout = payoutFor(bet.stake, odds);
   await close('WON', payout);
   await postLedger(tx, { userId: bet.userId, amount: payout, category: 'PREDICTION_PAYOUT', reason: `Express won @ ${odds.toFixed(2)}`, idempotencyKey: `xpayout:${bet.id}`, refType: 'express', refId: bet.id, actorId: actor.id });
-  await notify(tx, bet.userId, 'prediction', `Express won: +${payout} APC`, `@ ${odds.toFixed(2)}`, '/coins');
+  await notify(tx, bet.userId, 'prediction', `Експрес зіграв: +${payout} APC`, `Коефіцієнт ${odds.toFixed(2)}`, '/coins');
 }
 
 /** Match confirmed: settle winner / exact score / map legs of that match. */

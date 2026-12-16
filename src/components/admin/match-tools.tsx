@@ -22,7 +22,7 @@ export function FastcupImport({ matchId }: { matchId: string }) {
       if (e.data?.type !== 'fc-import' || !/^https:\/\/(www\.)?fastcup\.net$/.test(e.origin)) return;
       (e.source as Window | null)?.postMessage('fc-ack', e.origin);
       setUrl(e.data.url); setHtml(e.data.html); setShowPaste(true);
-      toast('ok', 'FastCup page received — press Import');
+      toast('ok', 'Сторінку FastCup отримано — натисніть «Імпорт»');
     };
     window.addEventListener('message', onMsg);
     return () => window.removeEventListener('message', onMsg);
@@ -44,7 +44,7 @@ export function FastcupImport({ matchId }: { matchId: string }) {
       <div className="flex flex-wrap items-center gap-4 text-sm">
         <Toggle checked={swap} onChange={setSwap} label="Swap sides (if teams were detected the wrong way round)" />
         <button className="text-violet hover:underline" onClick={() => setShowPaste((s) => !s)}>Paste page HTML instead</button>
-        {bookmarklet && <a href={bookmarklet} onClick={(e) => { e.preventDefault(); toast('ok', 'Drag this button to your bookmarks bar'); }} className="rounded-[10px] border border-frost/15 px-3 py-1.5 text-xs">⇢ To tournament (bookmarklet)</a>}
+        {bookmarklet && <a href={bookmarklet} onClick={(e) => { e.preventDefault(); toast('ok', 'Перетягніть цю кнопку на панель закладок'); }} className="rounded-[10px] border border-frost/15 px-3 py-1.5 text-xs">⇢ To tournament (bookmarklet)</a>}
       </div>
       {showPaste && <Textarea value={html} onChange={(e) => setHtml(e.target.value)} placeholder="Open the FastCup stats page → View source → copy everything and paste here" className="min-h-[120px] font-mono text-xs" />}
       <p className="text-xs text-faint">FastCup has no public API, so the public stats page is parsed. If FastCup blocks the server, use the bookmarklet (drag it to the bookmarks bar, open the map on FastCup, click it) or paste the HTML.</p>
@@ -75,7 +75,7 @@ export function ManualMap({ matchId, mapPool, rosterA, rosterB, teamA, teamB }: 
         awpKills: r.awpKills, utilityDamage: r.utilityDamage,
       })) : [];
       await adminAct('match.manual_map', { matchId, mapName: map, scoreA: sA, scoreB: sB, stats });
-      toast('ok', 'Map saved'); setOpen(false); setRows(initial); router.refresh();
+      toast('ok', 'Мапу збережено'); setOpen(false); setRows(initial); router.refresh();
     } catch (e) { toast('error', (e as Error).message); } finally { setBusy(false); }
   };
   const cell = 'h-8 w-14 rounded-md border border-frost/12 bg-night/60 px-1.5 text-right text-xs';
@@ -126,7 +126,7 @@ export function StatCorrection({ stat, roster }: { stat: { id: string; playerId:
     setBusy(true);
     try {
       await adminAct('stats.correct', { statId: stat.id, reason: v.reason, patch: { playerId: v.playerId, isSubstitute: !v.playerId, kills: v.kills, deaths: v.deaths, assists: v.assists, adr: v.adr, hsPct: v.hsPct, awpKills: v.awpKills, rifleKills: v.rifleKills, pistolKills: v.pistolKills, utilityDamage: v.utilityDamage, clutchesWon: v.clutchesWon, firstKills: v.firstKills } });
-      toast('ok', 'Corrected'); setOpen(false); router.refresh();
+      toast('ok', 'Виправлено'); setOpen(false); router.refresh();
     } catch (e) { toast('error', (e as Error).message); } finally { setBusy(false); }
   };
   return (

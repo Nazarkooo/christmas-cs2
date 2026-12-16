@@ -94,12 +94,14 @@ function LinksResult({ data }: { data: unknown }) {
   );
 }
 
+const UK_DONE: Record<string, string> = { Saved: 'Збережено', Approved: 'Схвалено', 'Bracket created': 'Сітку створено', Checked: 'Перевірено', Confirmed: 'Підтверджено', Created: 'Створено', Drawn: 'Жеребкування проведено', Recomputed: 'Перераховано', Sent: 'Надіслано', Started: 'Турнір стартував', OK: 'Готово' };
+
 export function AdminAction({ action, payload = {}, label, title, variant = 'ghost', size = 'sm', fields, confirm, initial = {}, done, onDone, disabled, className, wide }: {
   action: string; payload?: Values; label: ReactNode; title?: string; variant?: 'primary' | 'ghost' | 'quiet' | 'danger' | 'gold'; size?: 'sm' | 'md';
   fields?: FieldDef[]; confirm?: ReactNode; initial?: Values; done?: string; onDone?: (data: unknown) => void; disabled?: boolean; className?: string; wide?: boolean;
 }) {
   const toast = useToast();
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -110,7 +112,7 @@ export function AdminAction({ action, payload = {}, label, title, variant = 'gho
     setBusy(true);
     try {
       const data = await adminAct(action, { ...payload, ...values });
-      toast('ok', done ?? 'Saved');
+      toast('ok', lang === 'uk' ? (UK_DONE[done ?? 'Saved'] ?? done ?? 'Збережено') : done ?? 'Saved');
       onDone?.(data);
       const hasLinks = JSON.stringify(data ?? '').includes('/activate/') || JSON.stringify(data ?? '').includes('/reset/');
       if (hasLinks) { setResult(data); setOpen(true); } else setOpen(false);
@@ -135,22 +137,23 @@ export function AdminAction({ action, payload = {}, label, title, variant = 'gho
 }
 
 // Inline settings form: renders fields with current values and saves them with one action.
-export function SettingsForm({ action, initial, fields, payload = {}, columns = 2, submitLabel = 'Save' }: {
+export function SettingsForm({ action, initial, fields, payload = {}, columns = 2, submitLabel }: {
   action: string; initial: Values; fields: FieldDef[]; payload?: Values; columns?: 1 | 2 | 3; submitLabel?: string;
 }) {
   const toast = useToast();
+  const { t, lang } = useI18n();
   const router = useRouter();
   const [values, setValues] = useState<Values>(initial);
   const [busy, setBusy] = useState(false);
   return (
     <form className="space-y-4" onSubmit={async (e) => {
       e.preventDefault(); setBusy(true);
-      try { await adminAct(action, { ...payload, ...buildPayload(fields, values, initial) }); toast('ok', 'Saved'); router.refresh(); } catch (err) { toast('error', (err as Error).message); } finally { setBusy(false); }
+      try { await adminAct(action, { ...payload, ...buildPayload(fields, values, initial) }); toast('ok', lang === 'uk' ? 'Збережено' : 'Saved'); router.refresh(); } catch (err) { toast('error', (err as Error).message); } finally { setBusy(false); }
     }}>
       <div className={cx('grid gap-4', columns === 2 && 'sm:grid-cols-2', columns === 3 && 'sm:grid-cols-3')}>
         {fields.map((f) => <div key={f.name} className={cx(f.type === 'textarea' && 'sm:col-span-full')}><FieldInput f={f} value={values[f.name]} onChange={(v) => setValues((s) => ({ ...s, [f.name]: v }))} /></div>)}
       </div>
-      <Button type="submit" disabled={busy}>{busy ? '…' : submitLabel}</Button>
+      <Button type="submit" disabled={busy}>{busy ? '…' : submitLabel ?? t.common.save}</Button>
     </form>
   );
 }

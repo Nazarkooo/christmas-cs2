@@ -24,7 +24,7 @@ export function Providers({ lang, children }: { lang: Lang; children: ReactNode 
     <I18nCtx.Provider value={i18n}>
       <ToastCtx.Provider value={push}>
         {children}
-        <div className="pointer-events-none fixed bottom-4 right-4 z-[80] flex w-[min(92vw,380px)] flex-col gap-2" aria-live="polite">
+        <div className="pointer-events-none fixed right-3 top-[5.25rem] z-[80] flex w-[min(calc(100vw-1.5rem),380px)] flex-col gap-2 sm:right-4 lg:top-[7.5rem]" aria-live="polite">
           <AnimatePresence>
             {toasts.map((t) => (
               <motion.div key={t.id} initial={{ opacity: 0, y: 12, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 8 }}

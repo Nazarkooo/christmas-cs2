@@ -7,6 +7,8 @@ import { useEffect, useRef, useState } from 'react';
 import type { PrizePool } from '@/server/prizepool';
 import { fmtNum } from '@/lib/format';
 import { burstConfetti } from './ui/interactive';
+import { useTween } from '@/lib/use-tween';
+import { HeartOfHope } from './heart-of-hope';
 import { cx } from './ui/basic';
 
 const T = {
@@ -16,23 +18,6 @@ const T = {
 const fill = (s: string, v: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k) => String(v[k] ?? ''));
 const AWARD = { first: { c: '#E6C88F', tone: 'gold' }, second: { c: '#cfd6e6', tone: 'silver' }, third: { c: '#A66AFF', tone: 'violet' }, mvp: { c: '#C9E5FF', tone: 'ice' } } as const;
 
-function useTween(target: number, ms = 1400) {
-  const [v, setV] = useState(target);
-  const from = useRef(target);
-  useEffect(() => {
-    const start = performance.now(), a = from.current, reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reduce || a === target) { from.current = target; setV(target); return; }
-    let raf = 0;
-    const step = (now: number) => {
-      const k = Math.min(1, (now - start) / ms), e = 1 - Math.pow(1 - k, 3);
-      const cur = a + (target - a) * e; setV(cur); from.current = cur;
-      if (k < 1) raf = requestAnimationFrame(step);
-    };
-    raf = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(raf);
-  }, [target, ms]);
-  return v;
-}
 
 /** Canvas plasma inside the glass. `level` is 0..1 (eased inside). */
 function Energy({ level, surge }: { level: number; surge: number }) {
@@ -214,15 +199,19 @@ export function PowerCell({ initial, lang, className }: { initial: PrizePool; la
               <p className="display flex items-center gap-2.5 text-lg font-semibold text-snow"><Eye className="size-5 text-win" aria-hidden />{t.fTitle}</p>
               <p className="mt-1.5 text-sm text-mute">{fill(t.fLead, { min: pool.spectatorMin })} {fill(t.charityLead, { name: pool.charity.name })}</p>
               <Rates list={[pool.spectatorMin, pool.spectatorMin * 2, pool.spectatorMin * 4]} rate={pool.coinsPerUah} lang={lang} />
-              <CharityMeter c={pool.charity} lang={lang} t={t} />
-              <div className="mt-auto flex flex-wrap items-center gap-x-5 gap-y-3 pt-5">
-                {pool.charity.jarUrl && <a href={pool.charity.jarUrl} target="_blank" rel="noreferrer" className="pc-charity-btn inline-flex h-11 items-center gap-2 px-5 text-sm font-bold text-night"><HeartHandshake className="size-4" aria-hidden />{fill(t.charityDonate, { min: pool.spectatorMin })}</a>}
-                <Link href="/register" className="text-sm font-semibold text-frost underline-offset-4 hover:text-snow hover:underline">{t.fanCta}</Link>
+              <div className="mt-auto pt-5">
+                <Link href="/register" className="inline-flex h-11 items-center gap-2 rounded-[10px] px-5 text-sm font-semibold text-snow ring-1 ring-win/40 transition-colors hover:bg-win/10"><Eye className="size-4 text-win" aria-hidden />{t.fanCta}</Link>
               </div>
             </div>
           )}
         </div>
       </div>
+
+      {pool.spectatorsEnabled && (
+        <div className="hoh-wrap relative mt-6 p-5 sm:p-7">
+          <HeartOfHope c={pool.charity} rate={pool.coinsPerUah} fanMin={pool.spectatorMin} lang={lang} />
+        </div>
+      )}
     </section>
   );
 }
@@ -237,25 +226,5 @@ function Rates({ list, rate, lang }: { list: number[]; rate: number; lang: 'uk' 
         </li>
       ))}
     </ul>
-  );
-}
-
-function CharityMeter({ c, lang, t }: { c: PrizePool['charity']; lang: 'uk' | 'en'; t: (typeof T)['uk'] }) {
-  const money = useTween(c.collected);
-  const pct = c.goal ? Math.min(100, (c.collected / c.goal) * 100) : 0;
-  return (
-    <div className="mt-5">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <p className="flex items-center gap-2 text-sm font-semibold text-win"><HeartHandshake className="size-4" aria-hidden />{t.charityTitle}</p>
-        <p className="nums text-sm"><b className="text-lg text-snow">{fmtNum(Math.round(money), lang)} ₴</b><span className="text-mute"> {t.charityOf} {fmtNum(c.goal, lang)} ₴</span></p>
-      </div>
-      <div className="pc-charity-track mt-2" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pct)} aria-label={t.charityTitle}>
-        <div className="pc-charity-fill" style={{ width: `${Math.max(pct, c.collected ? 2 : 0)}%` }}><span className="pc-charity-glint" /></div>
-      </div>
-      <p className="mt-1.5 flex flex-wrap justify-between gap-2 text-xs text-mute">
-        <span className="flex items-center gap-2"><span className={cx('size-1.5 rounded-full', c.source === 'monobank' ? 'bg-win shadow-[0_0_8px_#5ee6a8]' : 'bg-violet')} />{c.source === 'monobank' ? t.charityLive : t.auto}{c.donors > 0 && <> · {fill(t.donors, { n: c.donors })}</>}</span>
-        <span className="nums">{Math.round(pct)}%</span>
-      </p>
-    </div>
   );
 }

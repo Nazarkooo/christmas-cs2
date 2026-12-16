@@ -190,7 +190,7 @@ export async function settlePrediction(tx: Tx, actor: Actor, pred: typeof schema
     txId = (await postLedger(tx, { userId: pred.userId, amount: payout, category: 'PREDICTION_REFUND', reason: `Prediction refunded: ${note}`, idempotencyKey: `refund:${pred.id}`, refType: 'prediction', refId: pred.id, actorId: actor.id })).tx.id;
   }
   await tx.insert(schema.predictionSettlements).values({ predictionId: pred.id, outcome, payout, transactionId: txId, settledById: actor.id, note });
-  const title = outcome === 'WON' ? `Prediction won: +${payout} APC` : outcome === 'REFUNDED' ? `Prediction refunded: +${payout} APC` : 'Prediction lost';
+  const title = outcome === 'WON' ? `Прогноз зіграв: +${payout} APC` : outcome === 'REFUNDED' ? `Прогноз повернено: +${payout} APC` : 'Прогноз не зіграв';
   await notify(tx, pred.userId, 'prediction', title, note, '/coins');
   return outcome;
 }

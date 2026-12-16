@@ -70,13 +70,15 @@ export function Header({ siteName, logoUrl, user, unread: initialUnread, feature
           <button className="grid size-9 place-items-center rounded-[10px] text-mute hover:text-snow lg:hidden" onClick={() => setMenu(true)} aria-label={t.nav.menu} aria-expanded={menu}><Menu className="size-5" /></button>
         </div>
         <nav className="mx-auto hidden max-w-[1240px] px-4 sm:px-6 lg:block" aria-label="Main">
-          <ul className="-mb-px flex gap-1">
+          <ul className="no-scrollbar flex gap-0.5 overflow-x-auto">
             {links.map((l) => (
               <li key={l.href}>
                 <Link href={l.href} aria-current={active(l.href) ? 'page' : undefined}
-                  className={cx('relative inline-flex h-10 items-center px-3 text-[13.5px] font-medium transition-colors', active(l.href) ? 'text-snow' : 'text-mute hover:text-snow')}>
+                  className={cx('nav-link group relative inline-flex h-10 items-center whitespace-nowrap px-2 text-[13px] font-medium transition-colors xl:px-3 xl:text-[13.5px]', active(l.href) ? 'text-snow' : 'text-mute hover:text-snow')}>
                   {l.label}
-                  {active(l.href) && <motion.span layoutId="nav-underline" className="absolute inset-x-2 -bottom-px h-[2px] rounded-full bg-violet" />}
+                  {active(l.href)
+                    ? <motion.span layoutId="nav-underline" className="absolute inset-x-2 bottom-1.5 h-[2px] rounded-full bg-violet xl:inset-x-3" />
+                    : <span className="absolute inset-x-2 bottom-1.5 h-[2px] origin-left scale-x-0 rounded-full bg-frost/40 transition-transform duration-200 group-hover:scale-x-100 xl:inset-x-3" aria-hidden />}
                 </Link>
               </li>
             ))}
@@ -148,7 +150,7 @@ function Notifications({ unread, setUnread, onBalance }: { unread: number; setUn
       </button>
       <AnimatePresence>
         {open && (
-          <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} className="panel absolute right-0 top-full z-50 mt-2 w-[min(92vw,360px)] overflow-hidden">
+          <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} className="notif-panel fixed inset-x-3 top-[4.9rem] z-50 overflow-hidden sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-[min(calc(100vw-2rem),380px)]">
             <div className="flex items-center justify-between border-b border-frost/[0.07] px-4 py-3">
               <span className="text-sm font-semibold">{t.notifications.title}</span>
               {unread > 0 && <button onClick={markAll} className="text-xs text-violet hover:underline">{t.notifications.markAll}</button>}

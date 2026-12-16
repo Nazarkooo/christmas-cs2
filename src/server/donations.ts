@@ -28,7 +28,7 @@ export async function syncDonationCoins(tx: Tx, userId: string) {
   const delta = target - (r.rows[0] as { got: number }).got;
   if (delta <= 0) return 0;
   const res = await postLedger(tx, { userId, amount: delta, category: 'DONATION_BONUS', reason: `Donation bonus (total ${target} APC)`, idempotencyKey: `donation:${userId}:${target}`, refType: 'donation' });
-  if (!res.duplicate) await notify(tx, userId, 'coins', `+${delta} AppexCoins`, 'Thank you for your donation!', '/coins');
+  if (!res.duplicate) await notify(tx, userId, 'coins', `+${delta} AppexCoins`, 'Дякуємо за внесок!', '/coins');
   return delta;
 }
 
@@ -100,7 +100,7 @@ export async function registerSpectator(input: { fullName: string; nickname: str
       const [role] = await tx.select().from(schema.roles).where(eq(schema.roles.key, 'SPECTATOR'));
       if (role) await tx.insert(schema.userRoles).values({ userId: u.id, roleId: role.id }).onConflictDoNothing();
       await ensureWallet(tx, u.id);
-      await notify(tx, u.id, 'registration', 'Welcome, spectator!', `Donate from ${s.donations.spectatorMin} UAH to the charity jar with your full name in the comment — you get ${s.donations.coinsPerUah} AppexCoins per hryvnia.`, '/coins');
+      await notify(tx, u.id, 'registration', 'Вітаємо на трибунах!', `Задонатьте від ${s.donations.spectatorMin} ₴ у банку глядачів, у коментарі — прізвище та ім’я. За кожну гривню — ${s.donations.coinsPerUah} AppexCoins.`, '/coins');
       await audit(tx, { id: u.id, name: nick }, 'spectator.register', 'user', u.id, null, { nickname: nick, fullName: input.fullName });
       return { userId: u.id, username: nick };
     });

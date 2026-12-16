@@ -60,7 +60,7 @@ export async function redeemReward(userId: string, rewardId: string) {
     });
     if (row.stock !== null) await tx.update(schema.rewards).set({ stock: sql`${schema.rewards.stock} - 1` }).where(eq(schema.rewards.id, rewardId));
     await tx.update(schema.rewardRedemptions).set({ transactionId: ledger.id }).where(eq(schema.rewardRedemptions.id, red.id));
-    await notify(tx, userId, 'reward', `Redeemed ${reward.nameEn}`, row.requires_approval ? 'Waiting for administrator approval.' : 'Approved — we will deliver it soon.', '/rewards');
+    await notify(tx, userId, 'reward', `Запит на «${reward.nameUk}»`, 'Чекає на схвалення організаторів.', '/rewards');
     return { ...red, transactionId: ledger.id, balanceAfter: ledger.balanceAfter };
   });
 }
@@ -82,8 +82,8 @@ export async function setRedemptionStatus(actor: Actor, redemptionId: string, ne
     await tx.update(schema.rewardRedemptions).set({ status: next, note: note || red.note, handledById: actor.id, refundTransactionId: refundId ?? red.refundTransactionId, updatedAt: new Date() })
       .where(eq(schema.rewardRedemptions.id, red.id));
     const [reward] = await tx.select().from(schema.rewards).where(eq(schema.rewards.id, red.rewardId));
-    const labels: Record<Status, string> = { PENDING: 'pending', APPROVED: 'approved', REJECTED: 'rejected (coins refunded)', PROCESSING: 'being prepared', DELIVERED: 'delivered' };
-    await notify(tx, red.userId, 'reward', `${reward.nameEn}: ${labels[next]}`, note || '', '/rewards');
+    const labels: Record<Status, string> = { PENDING: 'очікує', APPROVED: 'схвалено', REJECTED: 'відхилено (коїни повернуто)', PROCESSING: 'готується', DELIVERED: 'видано' };
+    await notify(tx, red.userId, 'reward', `«${reward.nameUk}»: ${labels[next]}`, note || '', '/rewards');
     await audit(tx, actor, 'reward.redemption_status', 'redemption', red.id, { status: red.status }, { status: next }, note);
   });
 }
