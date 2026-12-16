@@ -115,8 +115,8 @@ export const en = {
     closed: 'Registration is closed.', uploadHint: 'PNG, JPG or SVG up to 300 KB',
   },
   auth: {
-    login: 'Log in', identifier: 'Username or e-mail', password: 'Password', submit: 'Log in', forgot: 'Forgot password?', activateTitle: 'Activate your account',
-    activateLead: 'Choose a password with at least 10 characters, including letters and numbers.', activate: 'Activate account', resetTitle: 'Reset password',
+    login: 'Log in', identifier: 'CS2 nickname or username', password: 'Password', submit: 'Log in', forgot: 'Forgot password?', activateTitle: 'Activate your account',
+    activateLead: 'Choose a password with at least 10 characters, including letters and numbers. You will log in with your CS2 nickname and this password.', activate: 'Activate account', resetTitle: 'Reset password',
     resetLead: 'Enter your e-mail. If an account exists, a reset link is sent when e-mail delivery is configured; otherwise ask an organiser for a new link.', resetSent: 'If the account exists, a reset link is on its way.',
     sendLink: 'Send reset link', newPassword: 'New password', setPassword: 'Set password', activated: 'Password set. You can log in now.',
   },
@@ -285,8 +285,8 @@ export const uk: DeepPartialStrings<Dict> = {
     closed: 'Реєстрацію закрито.', uploadHint: 'PNG, JPG або SVG до 300 КБ',
   },
   auth: {
-    login: 'Вхід', identifier: 'Логін або пошта', password: 'Пароль', submit: 'Увійти', forgot: 'Забули пароль?', activateTitle: 'Активуйте акаунт',
-    activateLead: 'Придумайте пароль щонайменше з 10 символів, з літерами й цифрами.', activate: 'Активувати акаунт', resetTitle: 'Відновлення пароля',
+    login: 'Вхід', identifier: 'Нікнейм у CS2 або логін', password: 'Пароль', submit: 'Увійти', forgot: 'Забули пароль?', activateTitle: 'Активуйте акаунт',
+    activateLead: 'Придумайте пароль щонайменше з 10 символів, з літерами й цифрами. Входитимете з нікнеймом у CS2 і цим паролем.', activate: 'Активувати акаунт', resetTitle: 'Відновлення пароля',
     resetLead: 'Вкажіть пошту. Якщо акаунт існує і пошту налаштовано, надішлемо посилання; інакше попросіть нове посилання в організаторів.', resetSent: 'Якщо акаунт існує, посилання вже в дорозі.',
     sendLink: 'Надіслати посилання', newPassword: 'Новий пароль', setPassword: 'Задати пароль', activated: 'Пароль задано. Тепер можна увійти.',
   },

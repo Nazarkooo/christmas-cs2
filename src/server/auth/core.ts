@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import bcrypt from 'bcryptjs';
-import { and, eq, gt, inArray, isNull } from 'drizzle-orm';
+import { and, eq, gt, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
 import { db, schema, type Executor } from '@/db';
 import type { Permission } from '@/lib/permissions';
 import { fail } from '../errors';
@@ -105,9 +105,15 @@ export function can(user: UserContext | null, p: Permission) {
 
 export async function login(identifier: string, password: string) {
   const id = identifier.trim().toLowerCase();
-  const user = await db.query.users.findFirst({
+  let user = await db.query.users.findFirst({
     where: (u, { or, eq: e, sql }) => or(e(sql`lower(${u.username})`, id), e(sql`lower(${u.email})`, id)),
   });
+  // Players can also log in with their CS2 nickname exactly as registered.
+  if (!user) {
+    const [p] = await db.select({ userId: schema.playerProfiles.userId }).from(schema.playerProfiles)
+      .where(and(eq(sql`lower(${schema.playerProfiles.nickname})`, id), isNotNull(schema.playerProfiles.userId)));
+    if (p?.userId) user = await db.query.users.findFirst({ where: (u, { eq: e }) => e(u.id, p.userId!) });
+  }
   // Constant-ish work whether or not the user exists.
   const ok = await verifyPassword(password, user?.passwordHash || '$2a$12$invalidinvalidinvalidinvalidinvalidinvalidinvalidinvali');
   if (!user || !ok) fail(401, 'invalid_credentials');

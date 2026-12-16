@@ -252,3 +252,14 @@ describe('optional e-mail and test team', () => {
     expect(members).toHaveLength(5);
   });
 });
+
+describe('login by nickname', () => {
+  it('accepts the CS2 nickname as login', async () => {
+    const [p] = await db.select().from(schema.playerProfiles).where(sql`${schema.playerProfiles.userId} is not null`).limit(1);
+    const { issueAuthToken } = await import('@/server/auth/core');
+    const token = await db.transaction((tx) => issueAuthToken(tx, p.userId!, 'ACTIVATION'));
+    await consumeAuthToken(token, 'NickLogin1234');
+    const u = await login(p.nickname.toUpperCase(), 'NickLogin1234');
+    expect(u.id).toBe(p.userId);
+  });
+});

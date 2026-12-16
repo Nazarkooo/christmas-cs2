@@ -56,7 +56,6 @@ export function RegisterWizard({ teamSize, minHours, freeAgents }: { teamSize: n
   const playerFields = (p: P, set: (patch: Partial<P>) => void, prefix: string) => (
     <div className="grid gap-3 sm:grid-cols-2">
       <Field label={t.register.fullName} error={issues[`${prefix}fullName`]}><Input value={p.fullName} onChange={(e) => set({ fullName: e.target.value })} autoComplete="name" required /></Field>
-      <Field label={t.register.email} error={issues[`${prefix}email`]}><Input type="email" value={p.email} onChange={(e) => set({ email: e.target.value })} autoComplete="email" /></Field>
       <Field label={t.register.nickname} error={issues[`${prefix}nickname`]}><Input value={p.nickname} onChange={(e) => set({ nickname: e.target.value })} maxLength={24} required /></Field>
       <Field label={t.register.steamUrl} error={issues[`${prefix}steamUrl`]}><Input value={p.steamUrl} onChange={(e) => set({ steamUrl: e.target.value })} placeholder="https://steamcommunity.com/id/…" inputMode="url" required /></Field>
     </div>
@@ -162,7 +161,7 @@ export function RegisterWizard({ teamSize, minHours, freeAgents }: { teamSize: n
             <div className="space-y-4">
               {type === 'SOLO' ? (
                 <dl className="grid gap-2 text-sm sm:grid-cols-2">
-                  {[[t.register.fullName, solo.fullName], [t.register.email, solo.email || '—'], [t.register.nickname, solo.nickname], [t.register.steamUrl, solo.steamUrl]].map(([k, v]) => <div key={k} className="tile px-3 py-2"><dt className="text-xs text-mute">{k}</dt><dd className="truncate">{v}</dd></div>)}
+                  {[[t.register.fullName, solo.fullName], [t.register.nickname, solo.nickname], [t.register.steamUrl, solo.steamUrl]].map(([k, v]) => <div key={k} className="tile px-3 py-2"><dt className="text-xs text-mute">{k}</dt><dd className="truncate">{v}</dd></div>)}
                 </dl>
               ) : (
                 <>
