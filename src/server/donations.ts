@@ -87,6 +87,7 @@ export async function spectatorsList() {
 export async function registerSpectator(input: { fullName: string; nickname: string; password: string }) {
   const s = await getSettings();
   if (!s.donations.spectatorsEnabled) fail(400, 'spectators_disabled');
+  if (!s.registrationOpen) fail(400, 'registration_closed');
   const nick = input.nickname.trim();
   try {
     return await db.transaction(async (tx) => {

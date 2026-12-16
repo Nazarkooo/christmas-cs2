@@ -25,7 +25,11 @@ export default async function Home() {
       <section className="relative grid items-center gap-8 pt-6 lg:min-h-[58vh] lg:grid-cols-[1.15fr_1fr] lg:gap-12">
         <div>
           <div className="mb-5 flex flex-wrap items-center gap-2">
-            <StatusBadge status={status} />
+            {status === 'REGISTRATION' ? (
+              registrationOpen
+                ? <span className="inline-flex items-center gap-2 rounded-full border border-win/40 bg-win/10 px-3 py-1 text-xs font-semibold text-win"><span className="relative flex size-2"><span className="absolute inline-flex size-full animate-ping rounded-full bg-win opacity-60 motion-reduce:hidden" /><span className="relative inline-flex size-2 rounded-full bg-win" /></span>{t.home.regOpen}</span>
+                : <span className="inline-flex items-center gap-2 rounded-full border border-gold/40 bg-gold/10 px-3 py-1 text-xs font-semibold text-gold"><span className="size-2 rounded-full bg-gold" />{t.home.regSoon}</span>
+            ) : <StatusBadge status={status} />}
             <Badge tone="frost"><Snowflake className="size-3" />{L.tournament.edition}</Badge>
           </div>
           <h1 className="display text-[44px] font-bold leading-[0.98] text-snow [text-shadow:0_0_40px_rgb(162_116_255/0.35)] sm:text-[64px] lg:text-[78px]">
@@ -35,7 +39,8 @@ export default async function Home() {
           </h1>
           <p className="mt-6 max-w-[54ch] text-[17px] leading-relaxed text-mute">{t.home.lead}</p>
           <div className="mt-8 flex flex-wrap gap-3">
-            {registrationOpen && <LinkButton href="/register" size="lg">{t.home.register}</LinkButton>}
+            {registrationOpen ? <LinkButton href="/register" size="lg">{t.home.register}</LinkButton>
+              : status === 'REGISTRATION' && <LinkButton href="/rules" size="lg">{t.home.readRules}</LinkButton>}
             <LinkButton href="/tournament" size="lg" variant="ghost">{t.home.explore}</LinkButton>
           </div>
         </div>

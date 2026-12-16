@@ -1,6 +1,6 @@
 import { Lock } from 'lucide-react';
 import { RegisterWizard } from '@/components/register-wizard';
-import { EmptyState, PageHeader, Panel } from '@/components/ui/basic';
+import { LinkButton, PageHeader, Panel } from '@/components/ui/basic';
 import { getDict } from '@/i18n/server';
 import { getSettings } from '@/server/settings';
 import { getCurrentTournament } from '@/server/tournament/current';
@@ -18,7 +18,7 @@ export default async function RegisterPage() {
       <PageHeader title={t.register.title} lead={f(t.register.lead, { h: s.minSteamHours })} />
       <PrizePoolCard pool={pool} lang={lang} className="mb-6" />
       <Panel frost hud className="p-5 sm:p-8">
-        {open ? <RegisterWizard teamSize={s.teamSize} minHours={s.minSteamHours} freeAgents={s.features.freeAgents} spectator={{ enabled: s.donations.spectatorsEnabled, min: s.donations.spectatorMin, rate: s.donations.coinsPerUah, jarUrl: s.prizePool.charityJarUrl, charityName: s.prizePool.charityName, playerMin: s.prizePool.entryFee }} /> : <EmptyState icon={<Lock className="size-8" />} title={t.register.closed} />}
+        {open ? <RegisterWizard teamSize={s.teamSize} minHours={s.minSteamHours} freeAgents={s.features.freeAgents} spectator={{ enabled: s.donations.spectatorsEnabled, min: s.donations.spectatorMin, rate: s.donations.coinsPerUah, jarUrl: s.prizePool.charityJarUrl, charityName: s.prizePool.charityName, playerMin: s.prizePool.entryFee }} /> : <div className="flex flex-col items-center gap-4 py-10 text-center"><Lock className="size-9 text-gold" aria-hidden /><h2 className="display text-2xl font-semibold text-snow">{t.register.closed}</h2><p className="max-w-[52ch] text-mute">{t.register.closedLead}</p><LinkButton href="/rules" variant="ghost">{t.home.readRules}</LinkButton></div>}
       </Panel>
     </div>
   );

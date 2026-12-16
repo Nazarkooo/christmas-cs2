@@ -1,7 +1,9 @@
 import Link from 'next/link';
 import { desc, eq, sql } from 'drizzle-orm';
 import { ActivityFeed } from '@/components/league';
-import { PageHeader, Panel, SectionTitle, Stat } from '@/components/ui/basic';
+import { cx, PageHeader, Panel, SectionTitle, Stat } from '@/components/ui/basic';
+import { AdminAction } from '@/components/admin/kit';
+import { getSettings } from '@/server/settings';
 import { db, schema } from '@/db';
 import { getDict } from '@/i18n/server';
 import { fmtNum } from '@/lib/format';
@@ -10,6 +12,7 @@ import { adminPage, tr } from '@/server/admin-guard';
 export default async function AdminOverview() {
   await adminPage();
   const { t, lang } = await getDict();
+  const s = await getSettings();
   const count = async (q: Promise<{ n: number }[]>) => (await q)[0].n;
   const n = sql<number>`count(*)::int`;
   const [regs, teams, verified, pending, played, upcoming, circ, pendingRewards, activePreds, manualReview] = await Promise.all([
@@ -36,6 +39,15 @@ export default async function AdminOverview() {
   return (
     <div className="space-y-6">
       <PageHeader title={t.admin.overview} />
+      <Panel className={cx('flex flex-wrap items-center gap-4 p-5', s.registrationOpen ? 'border-win/40' : 'border-gold/40')}>
+        <span className={cx('size-3 rounded-full', s.registrationOpen ? 'bg-win shadow-[0_0_10px_#5ee6a8]' : 'bg-gold')} aria-hidden />
+        <div className="min-w-0 flex-1">
+          <p className="font-semibold text-snow">{s.registrationOpen ? tr(lang, 'Registration is open', 'Реєстрація відкрита') : tr(lang, 'Registration is closed', 'Реєстрація закрита')}</p>
+          <p className="text-sm text-mute">{s.registrationOpen ? tr(lang, 'Players and spectators can sign up. The home page shows “Registration is open”.', 'Гравці й глядачі можуть реєструватися. На головній: «Реєстрація відкрита».') : tr(lang, 'Everyone can read the site, nobody can sign up. The home page shows “Registration has not started yet”.', 'Сайт можна переглядати, але зареєструватися не можна. На головній: «Реєстрація ще не розпочалась».')}</p>
+        </div>
+        <AdminAction action="settings.save" payload={{ registrationOpen: !s.registrationOpen }} label={s.registrationOpen ? tr(lang, 'Close registration', 'Закрити реєстрацію') : tr(lang, 'Open registration', 'Відкрити реєстрацію')} variant={s.registrationOpen ? 'danger' : 'gold'} size="md"
+          confirm={s.registrationOpen ? tr(lang, 'Sign-up forms will stop accepting new players and spectators.', 'Форми реєстрації перестануть приймати нових гравців і глядачів.') : tr(lang, 'Players and spectators will be able to register right away.', 'Гравці й глядачі зможуть зареєструватися одразу.')} done="Saved" />
+      </Panel>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
         {tiles.map(([l, v, href]) => <Link key={l} href={href ?? '#'} className="panel p-4 hover:border-violet/40"><Stat label={l} value={v} /></Link>)}
       </div>

@@ -19,7 +19,7 @@ const ingest = await import('@/server/stats/ingest');
 const preds = await import('@/server/predictions');
 const rewards = await import('@/server/rewards');
 const { login, consumeAuthToken, loadUserContext } = await import('@/server/auth/core');
-const { saveSettings } = await import('@/server/settings');
+const { saveSettings, getSettings: readSettings } = await import('@/server/settings');
 const { loadTournamentData } = await import('@/server/tournament/data');
 const { requireCurrentTournament } = await import('@/server/tournament/current');
 
@@ -38,6 +38,9 @@ beforeAll(async () => {
   await pool.query('drop schema if exists drizzle cascade');
   await migrate(drizzle(pool), { migrationsFolder: './drizzle' });
   await seed();
+  // A fresh install starts with registration closed; the organiser opens it.
+  expect((await readSettings()).registrationOpen).toBe(false);
+  await saveSettings(db, { registrationOpen: true });
   const [u] = await db.insert(schema.users).values({ username: 'root', email: 'root@appexoft.com', status: 'ACTIVE' }).returning();
   admin.id = u.id;
   await db.update(schema.tournaments).set({ format: 'SWISS_PLAYOFFS', settings: { teamCount: 4, teamSize: 5, swissRounds: 2, swissWinsToQualify: 2, swissLossesToEliminate: 2, qualificationSlots: 2, groupBo: 1, decidingBo: 1, playoffBo: 1, finalBo: 3, thirdPlaceMatch: false, mapPool: ['Mirage'] } });

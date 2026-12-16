@@ -23,7 +23,7 @@ export const en = {
     ACTIVE: 'Active', SUSPENDED: 'Suspended', PENDING_ACTIVATION: 'Awaiting activation',
     qualified: 'Qualified', eliminated: 'Eliminated', active: 'Playing',
   },
-  home: {
+  home: { regOpen: 'Registration is open', regSoon: 'Registration has not started yet', readRules: 'Read the rules',
     title: 'Appexoft Christmas CS2 League',
     lead: 'Five-a-side Counter-Strike 2 for everyone at Appexoft. Swiss stage, playoffs, a grand final before Christmas, and AppexCoins to win along the way.',
     register: 'Register to play', explore: 'Explore the tournament', countdownTo: 'Until', firstMatch: 'the first match', playoffs: 'the playoffs', final: 'the grand final',
@@ -116,7 +116,7 @@ export const en = {
     steps: { type: 'Type', details: 'Details', players: 'Players', review: 'Review', done: 'Done' },
     doneTitle: 'Registration received', doneLead: 'Organisers review every registration. Once approved you receive an activation link. Your entry donation (from 500 UAH, full name in the comment) becomes AppexCoins: ×2 per hryvnia.',
     steamNote: 'We check playtime through the official Steam Web API. If your game details are private, the profile goes to manual review — it is not rejected.',
-    closed: 'Registration is closed.', uploadHint: 'PNG, JPG or SVG up to 300 KB',
+    closed: 'Registration has not started yet', closedLead: 'We will open it very soon — the announcement goes out in Discord and Slack. Meanwhile read the rules and get your team together.', uploadHint: 'PNG, JPG or SVG up to 300 KB',
   },
   auth: {
     login: 'Log in', identifier: 'CS2 nickname or username', password: 'Password', submit: 'Log in', forgot: 'Forgot password?', activateTitle: 'Activate your account',
@@ -197,7 +197,7 @@ export const uk: DeepPartialStrings<Dict> = {
     ACTIVE: 'Активний', SUSPENDED: 'Заблоковано', PENDING_ACTIVATION: 'Очікує активації',
     qualified: 'Пройшла далі', eliminated: 'Вибула', active: 'Грає',
   },
-  home: {
+  home: { regOpen: 'Реєстрація відкрита', regSoon: 'Реєстрація ще не розпочалась', readRules: 'Читати регламент',
     title: 'Appexoft Christmas CS2 League',
     lead: 'Counter-Strike 2 п’ять на п’ять для всіх в Appexoft. Швейцарка, плей-офф, гранд-фінал перед Різдвом і AppexCoins, які можна виграти дорогою.',
     register: 'Зареєструватися', explore: 'Переглянути турнір', countdownTo: 'До', firstMatch: 'першого матчу', playoffs: 'плей-офф', final: 'гранд-фіналу',
@@ -290,7 +290,7 @@ export const uk: DeepPartialStrings<Dict> = {
     steps: { type: 'Тип', details: 'Дані', players: 'Гравці', review: 'Перевірка', done: 'Готово' },
     doneTitle: 'Заявку отримано', doneLead: 'Організатори перевіряють кожну заявку. Після схвалення ви отримаєте посилання для активації. Ваш внесок (від 500 ₴, у коментарі — прізвище та ім’я) перетвориться на AppexCoins: ×2 за кожну гривню.',
     steamNote: 'Ми перевіряємо години через офіційний Steam Web API. Якщо деталі ігор приховано, профіль піде на ручну перевірку — заявку не відхилять.',
-    closed: 'Реєстрацію закрито.', uploadHint: 'PNG, JPG або SVG до 300 КБ',
+    closed: 'Реєстрація ще не розпочалась', closedLead: 'Відкриємо зовсім скоро — анонс буде в Discord і Slack. А поки ознайомтеся з регламентом і збирайте команду.', uploadHint: 'PNG, JPG або SVG до 300 КБ',
   },
   auth: {
     login: 'Вхід', identifier: 'Нікнейм у CS2 або логін', password: 'Пароль', submit: 'Увійти', forgot: 'Забули пароль?', activateTitle: 'Активуйте акаунт',
