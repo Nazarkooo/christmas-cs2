@@ -22,7 +22,10 @@ export default async function TeamsAdmin() {
   const unassigned = L.players.filter((p) => !p.teamId);
   return (
     <div className="space-y-6">
-      <PageHeader title={t.admin.teams} />
+      <PageHeader title={t.admin.teams}>
+        <AdminAction action="team.create_test" label={tr(lang, 'Create test team', 'Створити тестову команду')} size="md" done="Created"
+          confirm={tr(lang, 'Creates a team of 5 test players with fake Steam ids (marked as test data) and a pending registration in Registrations. Rejecting that registration removes the team from the tournament. Approving creates real accounts and coins.', 'Створює команду з 5 тестових гравців із вигаданими Steam (позначено як тестові дані) і заявку в «Заявках». Відхилення заявки прибирає команду з турніру. Схвалення створює справжні акаунти й монети.')} />
+      </PageHeader>
       <Panel className="p-5">
         <SectionTitle title={`${t.admin.freeAgents} (${agents.length})`} sub={tr(lang, 'Compare free agents and build balanced teams. Teams created here still go through registration approval.', 'Порівняйте вільних гравців і зберіть збалансовані команди. Створені тут команди все одно проходять схвалення.')} />
         {agents.length ? <PoolBuilder agents={agents} teamSize={s.teamSize} teams={teams.filter((x) => x.status !== 'DISQUALIFIED').map((x) => ({ id: x.id, name: x.name, size: x.members.filter((m) => m.active && m.role === 'STARTER').length }))} /> : <EmptyState title={t.common.none} />}

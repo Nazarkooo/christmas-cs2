@@ -240,3 +240,15 @@ describe('fastcup parser', () => {
     expect(m.sides[0].players.length).toBeGreaterThan(0);
   });
 });
+
+describe('optional e-mail and test team', () => {
+  it('registers without e-mail and creates a test team', async () => {
+    await db.update(schema.tournaments).set({ status: 'REGISTRATION', registrationDeadline: null });
+    const r = await reg.registerSolo({ fullName: 'No Mail Person', email: '', nickname: 'nomail', steamUrl: 'https://steamcommunity.com/profiles/76561198099999991', joinFreeAgents: true, avatarUrl: null });
+    const [p] = await db.select().from(schema.playerProfiles).where(eq(schema.playerProfiles.id, r.playerId));
+    expect(p.email).toMatch(/@no-email\.invalid$/);
+    const team = await reg.createTestTeam(admin);
+    const members = await db.select().from(schema.teamMembers).where(eq(schema.teamMembers.teamId, team.id));
+    expect(members).toHaveLength(5);
+  });
+});

@@ -82,6 +82,7 @@ export const adminActions = {
   })),
   'team.create_from_pool': action('teams.manage', z.object({ name: z.string().trim().min(2).max(32), tag: z.string().trim().regex(/^[A-Za-z0-9]{2,5}$/), logoUrl: imageUrlSchema, playerIds: z.array(id).min(1).max(10), captainId: id }),
     (input, c) => reg.createTeamFromPlayers(c.actor, input)),
+  'team.create_test': action('teams.manage', z.object({}), (_i, c) => reg.createTestTeam(c.actor)),
   'team.invite': action('teams.manage', z.object({ teamId: id, playerId: id }), ({ teamId, playerId }, c) => reg.invitePlayer(c.actor, teamId, playerId)),
 
   // Tournament

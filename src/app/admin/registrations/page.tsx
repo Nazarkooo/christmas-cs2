@@ -6,6 +6,7 @@ import { db, schema } from '@/db';
 import { getDict } from '@/i18n/server';
 import { fmtDate } from '@/lib/format';
 import { adminPage, tr } from '@/server/admin-guard';
+import { isPlaceholderEmail } from '@/lib/validation';
 
 export default async function RegistrationsAdmin({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
   const { user, allowed } = await adminPage('players.view');
@@ -24,7 +25,7 @@ export default async function RegistrationsAdmin({ searchParams }: { searchParam
     return (
       <li key={pid} className="flex flex-wrap items-center gap-2 py-1.5 text-sm">
         <span className="font-medium">{row.p.nickname}</span>{captain && <Badge tone="gold">C</Badge>}
-        <span className="text-mute">{row.p.fullName}</span><span className="text-xs text-faint">{row.p.email}</span>
+        <span className="text-mute">{row.p.fullName}</span><span className="text-xs text-faint">{isPlaceholderEmail(row.p.email) ? '' : row.p.email}</span>
         {row.s && <a href={row.s.profileUrl} target="_blank" rel="noreferrer" className="text-xs text-violet hover:underline">Steam</a>}
         <Badge tone={statusTone(row.s?.status ?? 'UNVERIFIED')}>{(t.status as Record<string, string>)[row.s?.status ?? 'UNVERIFIED']}{row.s?.cs2Minutes != null ? ` · ${Math.floor(row.s.cs2Minutes / 60)} h` : ''}</Badge>
         {row.s?.statusReason && <span className="w-full text-xs text-faint">{row.s.statusReason}</span>}

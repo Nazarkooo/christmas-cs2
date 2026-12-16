@@ -1,7 +1,8 @@
 // Registrations (solo + team), Steam verification, approvals, account generation, free agents and invites.
 import { and, eq, inArray, ne, or, sql } from 'drizzle-orm';
 import { db, schema, type Executor, type Tx } from '@/db';
-import type { SoloRegistration, TeamRegistration } from '@/lib/validation';
+import crypto from 'node:crypto';
+import { isPlaceholderEmail, NO_EMAIL_DOMAIN, type SoloRegistration, type TeamRegistration } from '@/lib/validation';
 import { audit, type Actor } from './audit';
 import { issueAuthToken } from './auth/core';
 import { fail } from './errors';
@@ -14,7 +15,10 @@ import { grantWelcomeBonus } from './wallet';
 
 const corporateDomains = () => (process.env.CORPORATE_EMAIL_DOMAINS || '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
 
+const placeholderEmail = () => `player-${crypto.randomUUID().slice(0, 12)}@${NO_EMAIL_DOMAIN}`;
+
 function checkCorporateEmail(email: string) {
+  if (isPlaceholderEmail(email)) return;
   const domains = corporateDomains();
   if (domains.length && !domains.includes(email.split('@')[1]?.toLowerCase())) fail(400, 'email_not_corporate', { domains: domains.join(', ') });
 }
@@ -43,18 +47,20 @@ async function activeTeamOf(ex: Executor, playerId: string) {
 }
 
 type PlayerInput = { fullName: string; email: string; nickname: string; steamUrl: string; avatarUrl?: string | null };
+const withEmail = <T extends { email?: string }>(p: T) => ({ ...p, email: p.email ? p.email : placeholderEmail() });
 
 // Resolve or create a player profile + Steam account for a registrant. Runs inside the registration transaction.
 async function upsertPlayer(tx: Tx, p: PlayerInput, check: SteamCheck, opts: { freeAgent: boolean; forTeam: boolean }) {
   const parsed = parseSteamUrl(p.steamUrl)!;
   const url = check.steamId64 ? `https://steamcommunity.com/profiles/${check.steamId64}` : canonicalProfileUrl(parsed);
   const owner = await findSteamOwner(tx, check.steamId64, url) || await findSteamOwner(tx, null, canonicalProfileUrl(parsed));
-  const [byEmail] = await tx.select().from(schema.playerProfiles).where(eq(sql`lower(${schema.playerProfiles.email})`, p.email.toLowerCase()));
+  const realEmail = !isPlaceholderEmail(p.email);
+  const [byEmail] = realEmail ? await tx.select().from(schema.playerProfiles).where(eq(sql`lower(${schema.playerProfiles.email})`, p.email.toLowerCase())) : [];
   const [byNick] = await tx.select().from(schema.playerProfiles).where(eq(sql`lower(${schema.playerProfiles.nickname})`, p.nickname.toLowerCase()));
 
   if (owner?.player) {
     // Same person registering again (e.g. a free agent now joining a team): only allowed when e-mail matches.
-    if (owner.player.email.toLowerCase() !== p.email.toLowerCase()) fail(409, 'steam_already_registered', { nick: p.nickname });
+    if (realEmail && !isPlaceholderEmail(owner.player.email) && owner.player.email.toLowerCase() !== p.email.toLowerCase()) fail(409, 'steam_already_registered', { nick: p.nickname });
     if (!opts.forTeam) fail(409, 'already_registered', { nick: p.nickname });
     if (await activeTeamOf(tx, owner.player.id)) fail(409, 'already_in_team', { nick: p.nickname });
     return owner.player;
@@ -76,7 +82,8 @@ function precheckSteamUrl(url: string, nick: string) {
   if (!parseSteamUrl(url)) fail(400, 'steam_url_invalid', { nick });
 }
 
-export async function registerSolo(input: SoloRegistration) {
+export async function registerSolo(raw: SoloRegistration) {
+  const input = withEmail(raw);
   const { settings, tournament } = await assertRegistrationOpen();
   checkCorporateEmail(input.email);
   precheckSteamUrl(input.steamUrl, input.nickname);
@@ -93,12 +100,13 @@ export async function registerSolo(input: SoloRegistration) {
   return { ...result, steam: { status: check.status, message: check.message, hours: check.cs2Minutes != null ? Math.floor(check.cs2Minutes / 60) : null } };
 }
 
-export async function registerTeam(input: TeamRegistration) {
+export async function registerTeam(raw: TeamRegistration) {
+  const input = { ...raw, players: raw.players.map(withEmail) };
   const { settings, tournament } = await assertRegistrationOpen();
   if (input.players.length !== settings.teamSize) fail(400, 'team_size', { size: settings.teamSize });
   if (input.captainIndex >= input.players.length) fail(400, 'captain_invalid');
   const lower = (f: (p: TeamRegistration['players'][number]) => string) => input.players.map((p) => f(p).toLowerCase());
-  for (const [list, code] of [[lower((p) => p.email), 'duplicate_email_in_team'], [lower((p) => p.nickname), 'duplicate_nick_in_team']] as const) {
+  for (const [list, code] of [[lower((p) => p.email).filter((e) => !isPlaceholderEmail(e)), 'duplicate_email_in_team'], [lower((p) => p.nickname), 'duplicate_nick_in_team']] as const) {
     if (new Set(list).size !== list.length) fail(400, code);
   }
   const urls = input.players.map((p) => { precheckSteamUrl(p.steamUrl, p.nickname); return canonicalProfileUrl(parseSteamUrl(p.steamUrl)!).toLowerCase(); });
@@ -181,7 +189,7 @@ async function deliverOnboarding(list: (Onboarding & { token: string | null })[]
   const out: Onboarding[] = [];
   for (const o of list) {
     let emailed = false;
-    if (o.activationLink && s.notifications.emailOnboarding && mailConfigured()) {
+    if (o.activationLink && s.notifications.emailOnboarding && mailConfigured() && !isPlaceholderEmail(o.email)) {
       emailed = await sendMail(o.email, 'Your Appexoft Christmas CS2 League account',
         `Hi ${o.nickname}!\n\nYour registration was approved. Username: ${o.username}\nSet your password here (valid 72 hours): ${o.activationLink}\n\nYou start with ${s.startingBalance} AppexCoins.\n\n— Appexoft`);
     }
@@ -375,3 +383,26 @@ export async function pendingInvitesFor(playerId: string) {
     .where(and(eq(schema.teamInvites.playerId, playerId), eq(schema.teamInvites.status, 'PENDING')));
 }
 
+
+// Admin tool: a clearly labelled test team (fake Steam ids, manually verified) to try the approval and match flows.
+export async function createTestTeam(actor: Actor) {
+  const t = await requireCurrentTournament();
+  const s = await getSettings();
+  return db.transaction(async (tx) => {
+    const n = crypto.randomInt(100, 999);
+    const players = [];
+    for (let i = 1; i <= s.teamSize; i++) {
+      const nick = `test${n}_${i}`;
+      const steamId64 = `765611999${String(n).padStart(3, '0')}${String(i).padStart(5, '0')}`;
+      const [acc] = await tx.insert(schema.steamAccounts).values({ profileUrl: `https://steamcommunity.com/profiles/${steamId64}`, steamId64 }).returning();
+      await recordSteamCheck(tx, acc.id, { status: 'VERIFIED', steamId64, visibility: 'UNKNOWN', cs2Minutes: null, personaName: nick, avatarUrl: null, message: 'TEST DATA: not a real Steam account' }, 'MANUAL', actor.id);
+      const [p] = await tx.insert(schema.playerProfiles).values({ fullName: `Test Player ${i}`, nickname: nick, email: placeholderEmail(), steamAccountId: acc.id }).returning();
+      players.push(p);
+    }
+    const [team] = await tx.insert(schema.teams).values({ tournamentId: t.id, name: `Test Team ${n}`, tag: `T${n}`.slice(0, 4), captainId: players[0].id }).returning();
+    for (const p of players) await tx.insert(schema.teamMembers).values({ teamId: team.id, playerId: p.id, role: 'STARTER' });
+    await tx.insert(schema.registrations).values({ tournamentId: t.id, type: 'TEAM', teamId: team.id, contactEmail: 'test-data' });
+    await audit(tx, actor, 'team.create_test', 'team', team.id, null, { name: team.name, players: players.map((p) => p.nickname) });
+    return team;
+  });
+}

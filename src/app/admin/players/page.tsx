@@ -7,6 +7,7 @@ import { db, schema } from '@/db';
 import { getDict } from '@/i18n/server';
 import { fmtNum } from '@/lib/format';
 import { adminPage, tr } from '@/server/admin-guard';
+import { isPlaceholderEmail } from '@/lib/validation';
 
 export default async function PlayersAdmin({ searchParams }: { searchParams: Promise<{ q?: string; steam?: string; status?: string }> }) {
   const { user, allowed } = await adminPage('players.view');
@@ -46,7 +47,7 @@ export default async function PlayersAdmin({ searchParams }: { searchParams: Pro
               <Avatar src={p.avatarUrl} name={p.nickname} size={34} />
               <div className="min-w-0">
                 <Link href={`/players/${p.id}`} className="font-medium hover:text-violet">{p.nickname}</Link>
-                <p className="truncate text-xs text-mute">{p.fullName} · {p.email}{team ? ` · ${team.name}` : p.freeAgent ? ` · ${t.players.freeAgent}` : ''}</p>
+                <p className="truncate text-xs text-mute">{p.fullName}{isPlaceholderEmail(p.email) ? '' : ` · ${p.email}`}{team ? ` · ${team.name}` : p.freeAgent ? ` · ${t.players.freeAgent}` : ''}</p>
               </div>
               <div className="flex flex-wrap gap-1.5">
                 <Badge tone={statusTone(s?.status ?? 'UNVERIFIED')}>Steam {s?.cs2Minutes != null ? `${Math.floor(s.cs2Minutes / 60)} h` : (t.status as Record<string, string>)[s?.status ?? 'UNVERIFIED']}</Badge>

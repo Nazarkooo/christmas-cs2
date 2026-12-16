@@ -1,6 +1,10 @@
 import { z } from 'zod';
 
 const trimmed = (min: number, max: number) => z.string().trim().min(min).max(max);
+// E-mail is optional: it is only used for login and for sending links when e-mail delivery is configured.
+export const optionalEmail = z.union([z.string().trim().toLowerCase().email().max(120), z.literal('')]).optional().default('');
+export const NO_EMAIL_DOMAIN = 'no-email.invalid';
+export const isPlaceholderEmail = (e: string | null | undefined) => !e || e.endsWith(`@${NO_EMAIL_DOMAIN}`);
 export const nicknameSchema = z.string().trim().min(2).max(24).regex(/^[\p{L}\p{N} ._\-]+$/u, 'nickname_chars');
 export const steamUrlSchema = z.string().trim().min(5).max(200);
 export const imageUrlSchema = z.string().trim().max(400_000).refine(
@@ -10,7 +14,7 @@ export const imageUrlSchema = z.string().trim().max(400_000).refine(
 
 export const soloRegistrationSchema = z.object({
   fullName: trimmed(3, 80),
-  email: z.string().trim().toLowerCase().email().max(120),
+  email: optionalEmail,
   nickname: nicknameSchema,
   steamUrl: steamUrlSchema,
   avatarUrl: imageUrlSchema,
@@ -20,7 +24,7 @@ export type SoloRegistration = z.infer<typeof soloRegistrationSchema>;
 
 export const teamPlayerSchema = z.object({
   fullName: trimmed(3, 80),
-  email: z.string().trim().toLowerCase().email().max(120),
+  email: optionalEmail,
   nickname: nicknameSchema,
   steamUrl: steamUrlSchema,
 });

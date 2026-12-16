@@ -107,7 +107,7 @@ export const en = {
   register: {
     title: 'Register', lead: 'Play solo and join the free-agent pool, or register a full five-player roster. Every player needs a Steam account with at least {h} hours of CS2.',
     solo: 'Solo player', soloLead: 'Join on your own. Organisers can put you into a team.', team: 'Full team', teamLead: 'Captain registers five players at once.',
-    fullName: 'Full name', email: 'Corporate e-mail', nickname: 'CS2 nickname', steamUrl: 'Steam profile URL', avatar: 'Avatar (optional)', freeAgents: 'Add me to the free-agent pool',
+    fullName: 'Full name', email: 'E-mail (optional)', nickname: 'CS2 nickname', steamUrl: 'Steam profile URL', avatar: 'Avatar (optional)', freeAgents: 'Add me to the free-agent pool',
     teamName: 'Team name', tag: 'Tag', logo: 'Team logo', captain: 'Captain', playerN: 'Player {n}', review: 'Review', submit: 'Submit registration', submitting: 'Checking Steam profiles…',
     steps: { type: 'Type', details: 'Details', players: 'Players', review: 'Review', done: 'Done' },
     doneTitle: 'Registration received', doneLead: 'Organisers review every registration. Once approved you receive an activation link for your account and 1,000 AppexCoins.',
@@ -277,7 +277,7 @@ export const uk: DeepPartialStrings<Dict> = {
   register: {
     title: 'Реєстрація', lead: 'Грайте соло й потрапте до пулу вільних гравців або зареєструйте повний склад із п’яти. Кожному гравцю потрібен акаунт Steam з щонайменше {h} годинами в CS2.',
     solo: 'Соло-гравець', soloLead: 'Реєструйтеся самі. Організатори можуть додати вас до команди.', team: 'Повна команда', teamLead: 'Капітан реєструє п’ятьох гравців одразу.',
-    fullName: 'Ім’я та прізвище', email: 'Робоча пошта', nickname: 'Нік у CS2', steamUrl: 'Посилання на профіль Steam', avatar: 'Аватар (необов’язково)', freeAgents: 'Додати мене до пулу вільних гравців',
+    fullName: 'Ім’я та прізвище', email: 'Пошта (необов’язково)', nickname: 'Нік у CS2', steamUrl: 'Посилання на профіль Steam', avatar: 'Аватар (необов’язково)', freeAgents: 'Додати мене до пулу вільних гравців',
     teamName: 'Назва команди', tag: 'Тег', logo: 'Логотип команди', captain: 'Капітан', playerN: 'Гравець {n}', review: 'Перевірка', submit: 'Надіслати заявку', submitting: 'Перевіряємо профілі Steam…',
     steps: { type: 'Тип', details: 'Дані', players: 'Гравці', review: 'Перевірка', done: 'Готово' },
     doneTitle: 'Заявку отримано', doneLead: 'Організатори перевіряють кожну заявку. Після схвалення ви отримаєте посилання для активації акаунта і 1 000 AppexCoins.',
